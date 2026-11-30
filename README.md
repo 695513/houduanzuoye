@@ -1,7 +1,7 @@
 # 实验室设备借用与维修管理系统
 
 > 后端期末项目 · Spring Boot 3 + Vue 3 + MySQL · 前后端分离 + RBAC 权限管理
-> 状态：已完成（后端 74 个用例全绿，Service 行覆盖率 68.5%）
+> 状态：已完成（后端 88 个用例全绿，Service 行覆盖率 73.6%）
 
 ## 1. 项目简介
 
@@ -203,7 +203,7 @@ cd backend
 mvn test
 ```
 
-当前状态：**74 个用例全部通过**，Service 层行覆盖率 **68.5%**（406 / 593 行），分支覆盖率 53.2%。
+当前状态：**88 个用例全部通过**，Service 层行覆盖率 **73.6%**（457 / 621 行），分支覆盖率 **57.1%**，全项目行覆盖率 62.9%（575 / 914 行）。
 
 ![覆盖率报告](docs/screenshots/05-coverage.png)
 
@@ -214,13 +214,14 @@ mvn test
 | `JwtTokenProviderTest` | 5 | 签发后解析出 sub/tv、过期秒数换算、篡改签名/异密钥/已过期三种伪造均被拒 |
 | `PasswordPolicyTest` | 4 | 合法密码、空值、纯数字纯字母、长度越界、提示文案与规则一致 |
 | `PageQueryTest` | 2 | page 小于 1 归一到第 1 页、size 越界时用默认值或截断到上限 |
-| `UserServiceTest` | 7 | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1、角色 id 重复不误报、列表角色批量取回 |
-| `RoleServiceTest` | 3 | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒 |
+| `GlobalExceptionHandlerTest` | 5 | 业务异常/参数校验/越权/未知接口 404/方法不支持 405 的状态码与提示 |
+| `UserServiceTest` | 11 | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1、角色 id 重复不误报、列表角色批量取回、删/禁最后一个超管被拒 |
+| `RoleServiceTest` | 7 | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒、重复权限只插一次、角色编码重复被拒、列表批量拼装 |
 | `PermissionServiceTest` | 1 | 权限列表返回权限码与类型 |
 | `DeviceServiceTest` | 14 | 分页筛选、size 上限截断、空页不查分类表、非法状态参数、资产号重复、分类不存在、借出中不可删、分类下有设备不可删 |
 | `CategoryServiceTest` | 6 | 新增/修改重名冲突、分类不存在、空分类可删 |
 | `BorrowServiceTest` | 10 | 设备不可借、提交后设备置借出、审批/驳回/领用、只能撤销自己的单、已归还不能再归还、超期自动标记 |
-| `RepairServiceTest` | 11 | 设备不存在/已报废/重复报修、派单给不存在的维修员、派单给非维修员被拒、只能完成派给自己的工单、关闭后设备回可借 |
+| `RepairServiceTest` | 12 | 设备不存在/已报废/已借出/重复报修、派单给不存在的维修员、派单给非维修员被拒、只能完成派给自己的工单、关闭后设备回可借 |
 
 覆盖率说明：本机项目路径含中文，JaCoCo 的 agent 写数据文件会失败，因此把 `backend` 复制到英文路径下执行 `mvn test` 生成报告（工具不限，任务书允许）。
 
@@ -235,7 +236,17 @@ mvn test
 - 设备列表原先每翻一页都 `selectList(null)` 拉全部分类，改为按本页记录的 `category_id` 精确查询，空页直接短路；
 - 用户列表原先每条记录单独查一次角色（一页 10 条 = 11 条 SQL），改为批量取回，固定 2 条。
 
-**（3）补测试并修缺陷**。用例数 55 → 74，Service 行覆盖率 62.0% → 68.5%。过程中修掉四个真实缺陷：`RepairService.assign()` 不校验被指派人是否为维修员（派给学生后工单永久卡死）、`UserService.updateStatus()` 缺 `@Transactional`（禁用后旧会话可能仍然有效）、`checkRolesExist` 在角色 id 重复时误报、`UserService` 角色校验方法体与签名挤在同一行。
+**（3）补测试并修缺陷**。用例数 55 → 88，Service 行覆盖率 62.0% → 73.6%，分支覆盖率 53.2% → 57.1%。过程中修掉七个真实缺陷：
+
+1. `RepairService.assign()` 不校验被指派人是否为维修员——派给普通学生后对方没有 `repair:complete` 权限，工单会永久卡在 ASSIGNED；
+2. `UserService.updateStatus()` 缺 `@Transactional`——「改状态 + 递增 token_version」两次写库不在同一事务里，禁用可能不生效；
+3. `checkRolesExist` / `assignPermissions` 在入参 id 重复时误报「存在不存在的角色/权限 id」；
+4. `RoleService.list()` 逐角色 N+1（每个角色 3 条 SQL），改为 3 条批量查询；
+5. 访问不存在的接口被 `GlobalExceptionHandler` 兜成 500 并打印堆栈，改为 404 / 405；
+6. `RepairService.create()` 允许给已借出（BORROWED）的设备报修，会与借用归还争抢设备状态；
+7. `UserService.delete()` / `updateStatus()` 允许把系统里最后一个可登录的超级管理员删掉或禁用，之后再也无人能管理系统。
+
+前端另修两处体验缺陷：`ElMessageBox` 未接住取消操作导致控制台出现 `Uncaught (in promise) cancel`；401 拦截后跳登录页丢掉了来源地址（登录页早已实现 `redirect` 参数却没人用）。
 
 未实现：WebSocket 实时通知、Redis 缓存、操作审计日志。
 
@@ -249,3 +260,14 @@ mvn test
 使用的工具、涉及模块、每条核心 prompt 的原文以及 AI 输出被本人改动的地方，集中写在 [`docs/prompts.md`](docs/prompts.md)，共计 4 条 prompt，分别对应认证与 JWT、RBAC 权限校验、状态机与业务流转、前端页面与联调。
 
 概括：AI 用于生成模板代码与查资料；凡涉及业务规则、权限边界、状态机跳转的部分都经逐段调整，并配有对应单元测试。
+
+## 15. 已知限制
+
+如实记录当前版本还没做到、或受运行环境限制的部分，避免验收时误判为功能缺陷：
+
+1. **逾期判定精度为一小时**。`BorrowOverdueTask` 按整点执行，单据过期后最长要等一小时才会被置为 `OVERDUE`。前端 `MyBorrows.vue` 的 `isOverdue()` 会同时判断「已标记 OVERDUE」和「`due_at` 已过但还没标记」，所以学生端不会出现提示空窗；但接口返回的 `status` 字段仍会滞后。演示时可用 `POST /api/borrows/overdue/mark`（或前端审批中心的「标记逾期」按钮）立即触发一次。
+2. **前端只能跑 `npm run dev`，`npm run build` 在部分 Windows 机器上失败**。表现为 `[vite:esbuild-transpile] remove ...\esbuild-xxxx: Access is denied`，原因是 esbuild 的原生子进程无法删除自己的临时文件，属运行环境权限问题而非代码问题（同一份代码在 `dev` 模式下可正常编译运行全部页面）。如遇此报错，把项目放到纯英文路径、或给当前用户对 `%TEMP%` 的完全控制权限后重试。
+3. **通知与缓存未实现**。借用审批结果、派单、逾期都只在列表页反映，没有 WebSocket / 站内信推送；权限查询直接打库，未加 Redis 缓存。数据量在本课程规模下不构成问题。
+4. **操作审计日志只做了查询接口**，写入依赖各 Service 内的显式 `log.info`，没有统一的 AOP 切面。
+5. **删除设备是硬删除**（借出中、维修中的设备禁止删除），而不是软删除标记 `SCRAPPED`；`DeviceStatus.SCRAPPED` 目前只在状态校验里作为合法值存在。
+
