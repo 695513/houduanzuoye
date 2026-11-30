@@ -3,6 +3,7 @@ package com.lab.module.auth.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
+import com.lab.common.PasswordPolicy;
 import com.lab.module.auth.dto.LoginRequest;
 import com.lab.module.auth.dto.LoginResponse;
 import com.lab.module.auth.dto.RegisterRequest;
@@ -25,7 +26,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /**
  * 认证业务：注册、登录、退出、当前用户。
@@ -35,8 +35,6 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class AuthService {
 
-    /** 至少 6 位，且同时包含字母和数字 */
-    private static final Pattern PASSWORD_RULE = Pattern.compile("^(?=.*[A-Za-z])(?=.*\\d).{6,32}$");
     private static final String DEFAULT_ROLE_CODE = "STUDENT";
     /** 登录失败统一文案：不区分「用户不存在」和「密码错误」，避免账号枚举 */
     private static final String LOGIN_FAILED_MESSAGE = "用户名或密码错误";
@@ -50,8 +48,8 @@ public class AuthService {
 
     @Transactional
     public Long register(RegisterRequest request) {
-        if (!PASSWORD_RULE.matcher(request.password()).matches()) {
-            throw new BusinessException(ErrorCode.PARAM_ERROR, "密码至少 6 位，且必须同时包含字母和数字");
+        if (!PasswordPolicy.isValid(request.password())) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, PasswordPolicy.message());
         }
 
         String username = request.username().trim();
