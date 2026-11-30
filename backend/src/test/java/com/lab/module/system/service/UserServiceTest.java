@@ -1,0 +1,105 @@
+package com.lab.module.system.service;
+
+import com.lab.common.BusinessException;
+import com.lab.common.ErrorCode;
+import com.lab.module.system.dto.UserCreateRequest;
+import com.lab.module.system.entity.SysUser;
+import com.lab.module.system.mapper.SysRoleMapper;
+import com.lab.module.system.mapper.SysUserMapper;
+import com.lab.module.system.mapper.SysUserRoleMapper;
+import com.lab.security.LoginUser;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+
+    @Mock
+    private SysUserMapper userMapper;
+    @Mock
+    private SysRoleMapper roleMapper;
+    @Mock
+    private SysUserRoleMapper userRoleMapper;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @InjectMocks
+    private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        LoginUser admin = new LoginUser(1L, "admin", "系统管理员", 0,
+                List.of("SUPER_ADMIN"), Set.of("user:create"));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(admin, null, List.of()));
+    }
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("新增用户：用户名重复返回 409")
+    void create_duplicateUsername() {
+        when(userMapper.selectCount(any())).thenReturn(1L);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> userService.create(new UserCreateRequest("student", "Abc123", null, null, null, null)));
+
+        assertEquals(ErrorCode.CONFLICT, ex.getErrorCode());
+        verify(userMapper, never()).insert(any(SysUser.class));
+    }
+
+    @Test
+    @DisplayName("新增用户：密码不合规时先被拦下，不写库")
+    void create_weakPassword() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> userService.create(new UserCreateRequest("newuser", "abcdef", null, null, null, null)));
+
+        assertEquals(ErrorCode.PARAM_ERROR, ex.getErrorCode());
+        verify(userMapper, never()).insert(any(SysUser.class));
+    }
+
+    @Test
+    @DisplayName("删除用户：不能删除当前登录的账号")
+    void delete_self() {
+        BusinessException ex = assertThrows(BusinessException.class, () -> userService.delete(1L));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(userMapper, never()).deleteById(1L);
+    }
+
+    @Test
+    @DisplayName("禁用用户：token_version 自增，让在线会话立即失效")
+    void updateStatus_disable() {
+        SysUser user = new SysUser();
+        user.setId(5L);
+        user.setUsername("student2");
+        user.setStatus(1);
+        when(userMapper.selectById(5L)).thenReturn(user);
+
+        userService.updateStatus(5L, 0);
+
+        verify(userMapper).bumpTokenVersion(5L);
+    }
+}
