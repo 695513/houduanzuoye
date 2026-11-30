@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
+import com.lab.common.PageQuery;
 import com.lab.common.PageResult;
 import com.lab.module.device.entity.Device;
 import com.lab.module.device.entity.DeviceStatus;
@@ -179,14 +180,16 @@ public class RepairService {
     }
 
     private PageResult<RepairVO> toPage(long page, long size, LambdaQueryWrapper<RepairTicket> wrapper) {
-        Page<RepairTicket> result = repairTicketMapper.selectPage(new Page<>(page, size), wrapper);
+        long current = PageQuery.page(page);
+        long pageSize = PageQuery.size(size);
+        Page<RepairTicket> result = repairTicketMapper.selectPage(new Page<>(current, pageSize), wrapper);
         Map<Long, Device> devices = loadDevices(result.getRecords());
         Map<Long, SysUser> users = loadUsers(result.getRecords());
         List<RepairVO> records = result.getRecords().stream()
                 .map(t -> toVO(t, devices.get(t.getDeviceId()),
                         users.get(t.getReporterId()), t.getAssigneeId() == null ? null : users.get(t.getAssigneeId())))
                 .toList();
-        return PageResult.of(result.getTotal(), page, size, records);
+        return PageResult.of(result.getTotal(), current, pageSize, records);
     }
 
     private RepairVO toVO(RepairTicket ticket, Device device, SysUser reporter, SysUser assignee) {

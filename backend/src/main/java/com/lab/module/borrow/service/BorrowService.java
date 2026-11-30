@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
+import com.lab.common.PageQuery;
 import com.lab.common.PageResult;
 import com.lab.module.borrow.dto.BorrowCreateRequest;
 import com.lab.module.borrow.dto.BorrowVO;
@@ -236,13 +237,15 @@ public class BorrowService {
     }
 
     private PageResult<BorrowVO> toPage(long page, long size, LambdaQueryWrapper<BorrowOrder> wrapper) {
-        Page<BorrowOrder> result = borrowOrderMapper.selectPage(new Page<>(page, size), wrapper);
+        long current = PageQuery.page(page);
+        long pageSize = PageQuery.size(size);
+        Page<BorrowOrder> result = borrowOrderMapper.selectPage(new Page<>(current, pageSize), wrapper);
         Map<Long, Device> devices = loadDevices(result.getRecords());
         Map<Long, SysUser> users = loadUsers(result.getRecords());
         List<BorrowVO> records = result.getRecords().stream()
                 .map(order -> toVO(order, devices.get(order.getDeviceId()), users.get(order.getUserId())))
                 .toList();
-        return PageResult.of(result.getTotal(), page, size, records);
+        return PageResult.of(result.getTotal(), current, pageSize, records);
     }
 
     private BorrowVO toVO(BorrowOrder order) {

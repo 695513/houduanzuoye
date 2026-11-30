@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
+import com.lab.common.PageQuery;
 import com.lab.common.PageResult;
 import com.lab.module.device.dto.DeviceRequest;
 import com.lab.module.device.dto.DeviceVO;
@@ -31,6 +32,8 @@ public class DeviceService {
 
     /** 服务端分页 + 关键字（资产号/名称）+ 状态 + 分类筛选 */
     public PageResult<DeviceVO> page(long page, long size, String keyword, String status, Long categoryId) {
+        long current = PageQuery.page(page);
+        long pageSize = PageQuery.size(size);
         LambdaQueryWrapper<Device> wrapper = new LambdaQueryWrapper<>();
         if (keyword != null && !keyword.isBlank()) {
             wrapper.and(w -> w.like(Device::getAssetNo, keyword).or().like(Device::getName, keyword));
@@ -46,13 +49,13 @@ public class DeviceService {
         }
         wrapper.orderByAsc(Device::getId);
 
-        Page<Device> result = deviceMapper.selectPage(new Page<>(page, size), wrapper);
+        Page<Device> result = deviceMapper.selectPage(new Page<>(current, pageSize), wrapper);
         Map<Long, String> categoryNames = categoryMapper.selectList(null).stream()
                 .collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a));
         List<DeviceVO> records = result.getRecords().stream()
                 .map(device -> toVO(device, categoryNames.get(device.getCategoryId())))
                 .toList();
-        return PageResult.of(result.getTotal(), page, size, records);
+        return PageResult.of(result.getTotal(), current, pageSize, records);
     }
 
     public DeviceVO detail(Long id) {

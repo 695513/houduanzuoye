@@ -3,6 +3,7 @@ package com.lab.module.device.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
+import com.lab.common.PageQuery;
 import com.lab.module.device.dto.CategoryRequest;
 import com.lab.module.device.dto.DeviceRequest;
 import com.lab.module.device.entity.Category;
@@ -13,6 +14,7 @@ import com.lab.module.device.mapper.DeviceMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -71,9 +73,25 @@ class DeviceServiceTest {
     }
 
     @Test
+    @DisplayName("分页查询：size 超过上限时按 MAX_SIZE 截断查询")
+    @SuppressWarnings("unchecked")
+    void page_clampsSize() {
+        Page<Device> page = new Page<>(1, PageQuery.MAX_SIZE);
+        page.setRecords(List.of());
+        page.setTotal(0);
+        ArgumentCaptor<Page<Device>> captor = ArgumentCaptor.forClass(Page.class);
+        when(deviceMapper.selectPage(captor.capture(), any())).thenReturn(page);
+        when(categoryMapper.selectList(any())).thenReturn(List.of());
+
+        var result = deviceService.page(1, 1_000_000, null, null, null);
+
+        assertEquals(PageQuery.MAX_SIZE, captor.getValue().getSize());
+        assertEquals(PageQuery.MAX_SIZE, result.size());
+    }
+
+    @Test
     @DisplayName("分页查询：状态参数非法时返回参数错误")
-    void page_invalidStatus() {
-        BusinessException ex = assertThrows(BusinessException.class,
+    void page_invalidStatus() {        BusinessException ex = assertThrows(BusinessException.class,
                 () -> deviceService.page(1, 10, null, "BROKEN", null));
 
         assertEquals(ErrorCode.PARAM_ERROR, ex.getErrorCode());

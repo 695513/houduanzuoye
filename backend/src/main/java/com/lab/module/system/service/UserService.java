@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
+import com.lab.common.PageQuery;
 import com.lab.common.PageResult;
 import com.lab.common.PasswordPolicy;
 import com.lab.module.system.dto.UserCreateRequest;
@@ -42,6 +43,8 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
 
     public PageResult<UserVO> page(long page, long size, String keyword, Integer status) {
+        long current = PageQuery.page(page);
+        long pageSize = PageQuery.size(size);
         LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<>();
         if (keyword != null && !keyword.isBlank()) {
             wrapper.and(w -> w.like(SysUser::getUsername, keyword)
@@ -53,9 +56,9 @@ public class UserService {
         }
         wrapper.orderByDesc(SysUser::getId);
 
-        Page<SysUser> result = userMapper.selectPage(new Page<>(page, size), wrapper);
+        Page<SysUser> result = userMapper.selectPage(new Page<>(current, pageSize), wrapper);
         List<UserVO> records = result.getRecords().stream().map(this::toVO).toList();
-        return PageResult.of(result.getTotal(), page, size, records);
+        return PageResult.of(result.getTotal(), current, pageSize, records);
     }
 
     public UserVO detail(Long id) {
