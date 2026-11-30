@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -62,6 +64,18 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(response.getBody().code()).isEqualTo(ErrorCode.METHOD_NOT_ALLOWED.getCode());
         assertThat(response.getBody().message()).contains("PUT").contains("GET");
+    }
+
+    @Test
+    @DisplayName("请求体不是合法 JSON 回 400，而不是兜底的 500")
+    void handleUnreadable() {
+        ResponseEntity<Result<Void>> response = handler.handleUnreadable(
+                new HttpMessageNotReadableException("JSON parse error",
+                        new MockHttpInputMessage(new byte[0])));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody().code()).isEqualTo(ErrorCode.PARAM_ERROR.getCode());
+        assertThat(response.getBody().message()).contains("请求体");
     }
 
     @Test

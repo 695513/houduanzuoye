@@ -55,10 +55,21 @@ const statusType = s => ({
 
 const canCancel = row => ['PENDING', 'APPROVED'].includes(row.status)
 
+// 后端统一输出 yyyy-MM-dd HH:mm:ss；把 '-' 换成 '/' 是为了 Safari 等浏览器能解析
+const parseTime = value => {
+  if (!value) return null
+  const parsed = new Date(String(value).trim().replace('T', ' ').replace(/-/g, '/'))
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
 // 已逾期（后端已标记）或者虽然还没被定时任务标记、但应归还时间已经过了
-const isOverdue = row => row.status === 'OVERDUE'
-  || (!['RETURNED', 'CANCELLED', 'REJECTED'].includes(row.status)
-    && row.dueAt && new Date(String(row.dueAt).replace(/-/g, '/')) < new Date())
+const ACTIVE_STATUSES = ['PENDING', 'APPROVED', 'BORROWED', 'OVERDUE']
+const isOverdue = row => {
+  if (row.status === 'OVERDUE') return true
+  if (!ACTIVE_STATUSES.includes(row.status)) return false
+  const due = parseTime(row.dueAt)
+  return due !== null && due < new Date()
+}
 
 const rowClass = ({ row }) => (isOverdue(row) ? 'overdue-row' : '')
 

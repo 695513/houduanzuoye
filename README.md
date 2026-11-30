@@ -1,7 +1,7 @@
 # 实验室设备借用与维修管理系统
 
 > 后端期末项目 · Spring Boot 3 + Vue 3 + MySQL · 前后端分离 + RBAC 权限管理
-> 状态：已完成（后端 93 个用例全绿，Service 行覆盖率 76.7%）
+> 状态：已完成（后端 94 个用例全绿，Service 行覆盖率 76.7%）
 
 ## 1. 项目简介
 
@@ -203,7 +203,7 @@ cd backend
 mvn test
 ```
 
-当前状态：**93 个用例全部通过**，Service 层行覆盖率 **76.7%**（476 / 621 行），分支覆盖率 **58.7%**，全项目行覆盖率 65.2%（596 / 914 行）。
+当前状态：**94 个用例全部通过**，Service 层行覆盖率 **76.7%**（476 / 621 行），分支覆盖率 **58.7%**，全项目行覆盖率 64.9%（598 / 922 行）。
 
 ![覆盖率报告](docs/screenshots/05-coverage.png)
 
@@ -214,7 +214,7 @@ mvn test
 | `JwtTokenProviderTest` | 5 | 签发后解析出 sub/tv、过期秒数换算、篡改签名/异密钥/已过期三种伪造均被拒 |
 | `PasswordPolicyTest` | 4 | 合法密码、空值、纯数字纯字母、长度越界、提示文案与规则一致 |
 | `PageQueryTest` | 2 | page 小于 1 归一到第 1 页、size 越界时用默认值或截断到上限 |
-| `GlobalExceptionHandlerTest` | 5 | 业务异常/参数校验/越权/未知接口 404/方法不支持 405 的状态码与提示 |
+| `GlobalExceptionHandlerTest` | 6 | 业务异常/参数校验/越权/未知接口 404/方法不支持 405/请求体不是合法 JSON 回 400 的状态码与提示 |
 | `UserServiceTest` | 11 | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1、角色 id 重复不误报、列表角色批量取回、删/禁最后一个超管被拒 |
 | `RoleServiceTest` | 7 | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒、重复权限只插一次、角色编码重复被拒、列表批量拼装 |
 | `PermissionServiceTest` | 1 | 权限列表返回权限码与类型 |
@@ -236,7 +236,7 @@ mvn test
 - 设备列表原先每翻一页都 `selectList(null)` 拉全部分类，改为按本页记录的 `category_id` 精确查询，空页直接短路；
 - 用户列表原先每条记录单独查一次角色（一页 10 条 = 11 条 SQL），改为批量取回，固定 2 条。
 
-**（3）补测试并修缺陷**。用例数 55 → 93，Service 行覆盖率 62.0% → 76.7%，分支覆盖率 53.2% → 58.7%。过程中修掉七个真实缺陷：
+**（3）补测试并修缺陷**。用例数 55 → 94，Service 行覆盖率 62.0% → 76.7%，分支覆盖率 53.2% → 58.7%。过程中修掉九个真实缺陷：
 
 1. `RepairService.assign()` 不校验被指派人是否为维修员——派给普通学生后对方没有 `repair:complete` 权限，工单会永久卡在 ASSIGNED；
 2. `UserService.updateStatus()` 缺 `@Transactional`——「改状态 + 递增 token_version」两次写库不在同一事务里，禁用可能不生效；
@@ -244,7 +244,9 @@ mvn test
 4. `RoleService.list()` 逐角色 N+1（每个角色 3 条 SQL），改为 3 条批量查询；
 5. 访问不存在的接口被 `GlobalExceptionHandler` 兜成 500 并打印堆栈，改为 404 / 405；
 6. `RepairService.create()` 允许给已借出（BORROWED）的设备报修，会与借用归还争抢设备状态；
-7. `UserService.delete()` / `updateStatus()` 允许把系统里最后一个可登录的超级管理员删掉或禁用，之后再也无人能管理系统。
+7. `UserService.delete()` / `updateStatus()` 允许把系统里最后一个可登录的超级管理员删掉或禁用，之后再也无人能管理系统；
+8. `spring.jackson.date-format` 只对 `java.util.Date` 生效，时间字段实际被序列化成 `2026-11-27T22:59:41`（带 `T`、可能带纳秒），前端直接展示难看、用 `new Date()` 解析在部分浏览器里还是 `Invalid Date`——补 `config/JacksonConfig` 显式注册 `LocalDateTime`/`LocalDate` 序列化器；
+9. 请求体不是合法 JSON（或字段类型写错）时落到兜底分支回 500 并打整段堆栈，改为 400 `1001` 并给出可读提示。
 
 前端另修两处体验缺陷：`ElMessageBox` 未接住取消操作导致控制台出现 `Uncaught (in promise) cancel`；401 拦截后跳登录页丢掉了来源地址（登录页早已实现 `redirect` 参数却没人用）。
 

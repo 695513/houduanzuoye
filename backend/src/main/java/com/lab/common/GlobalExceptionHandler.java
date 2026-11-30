@@ -3,6 +3,7 @@ package com.lab.common;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -75,6 +76,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e) {
         return build(ErrorCode.METHOD_NOT_ALLOWED,
                 "该接口不支持 " + e.getMethod() + " 方法，支持：" + e.getSupportedHttpMethods());
+    }
+
+    /** 请求体不是合法 JSON，或字段类型对不上（比如把数字写成字符串） */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Result<Void>> handleUnreadable(HttpMessageNotReadableException e) {
+        log.warn("请求体解析失败：{}", e.getMessage());
+        return build(ErrorCode.PARAM_ERROR, "请求体格式错误，请检查是否为合法 JSON 且字段类型正确");
     }
 
     /** 兜底：只记日志，向前端返回通用文案 */
