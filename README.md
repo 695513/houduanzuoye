@@ -148,7 +148,7 @@ cd backend
 mvn test
 ```
 
-当前状态：18 个用例全部通过，后续按 `docs/任务分工.md` 扩到 22 个以上。
+当前状态：24 个用例全部通过。
 
 | 测试类 | 覆盖内容 |
 |---|---|
@@ -156,6 +156,8 @@ mvn test
 | `AuthControllerTest` | 登录返回 token、缺参返回 400、当前用户接口返回权限列表 |
 | `UserServiceTest` | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1 |
 | `RoleServiceTest` | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒 |
+| `BorrowServiceTest` | 设备不可借时拒绝、借用成功后设备置借出、只能撤销自己的单、已归还不能再归还 |
+| `RepairServiceTest` | 只能完成派给自己的工单、已关闭工单不能派单 |
 
 覆盖率：用 IDEA 的 Run with Coverage 生成报告（项目路径含中文时 JaCoCo 的 agent 写文件会失败，改用 IDEA 自带覆盖率，任务书允许工具不限）。
 
