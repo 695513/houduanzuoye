@@ -24,9 +24,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 用户管理：只有超级管理员有权限（权限码在 Controller 上校验）。
@@ -58,8 +64,44 @@ public class UserService {
         wrapper.orderByDesc(SysUser::getId);
 
         Page<SysUser> result = userMapper.selectPage(new Page<>(current, pageSize), wrapper);
-        List<UserVO> records = result.getRecords().stream().map(this::toVO).toList();
+        List<SysUser> users = result.getRecords();
+        Map<Long, List<String>> roleCodes = loadRoleCodes(users.stream().map(SysUser::getId).toList());
+        List<UserVO> records = users.stream()
+                .map(user -> toVO(user, roleCodes.getOrDefault(user.getId(), List.of())))
+                .toList();
         return PageResult.of(result.getTotal(), current, pageSize, records);
+    }
+
+    /**
+     * 一页用户的角色一次性取回（固定 2 条 SQL）。
+     * 原先 toVO 里每个用户查一次角色，一页 10 条就是 1 + 10 条查询。
+     */
+    private Map<Long, List<String>> loadRoleCodes(List<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, List<Long>> roleIdsByUser = userRoleMapper
+                .selectList(new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getUserId, userIds))
+                .stream()
+                .collect(Collectors.groupingBy(SysUserRole::getUserId,
+                        Collectors.mapping(SysUserRole::getRoleId, Collectors.toList())));
+        Set<Long> roleIds = roleIdsByUser.values().stream()
+                .flatMap(List::stream)
+                .collect(Collectors.toSet());
+        if (roleIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, SysRole> roleById = roleMapper.selectBatchIds(roleIds).stream()
+                .collect(Collectors.toMap(SysRole::getId, Function.identity()));
+        Map<Long, List<String>> codesByUser = new HashMap<>();
+        roleIdsByUser.forEach((userId, ids) -> codesByUser.put(userId, ids.stream()
+                .map(roleById::get)
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparing(SysRole::getSortOrder,
+                        Comparator.nullsLast(Comparator.naturalOrder())))
+                .map(SysRole::getRoleCode)
+                .toList()));
+        return codesByUser;
     }
 
     public UserVO detail(Long id) {
@@ -178,7 +220,10 @@ public class UserService {
     }
 
     private UserVO toVO(SysUser user) {
-        List<String> roles = roleMapper.selectRoleCodesByUserId(user.getId());
+        return toVO(user, roleMapper.selectRoleCodesByUserId(user.getId()));
+    }
+
+    private UserVO toVO(SysUser user, List<String> roles) {
         return new UserVO(user.getId(), user.getUsername(), user.getRealName(), user.getEmail(),
                 user.getPhone(), user.getStatus(), roles, user.getCreatedAt());
     }

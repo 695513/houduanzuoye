@@ -1,9 +1,12 @@
 package com.lab.module.system.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
 import com.lab.module.system.dto.UserCreateRequest;
+import com.lab.module.system.entity.SysRole;
 import com.lab.module.system.entity.SysUser;
+import com.lab.module.system.entity.SysUserRole;
 import com.lab.module.system.mapper.SysRoleMapper;
 import com.lab.module.system.mapper.SysUserMapper;
 import com.lab.module.system.mapper.SysUserRoleMapper;
@@ -116,5 +119,62 @@ class UserServiceTest {
 
         verify(userRoleMapper, times(2)).insertUserRole(5L, 1L);
         verify(userMapper).bumpTokenVersion(5L);
+    }
+
+    @Test
+    @DisplayName("用户列表：一页用户的角色批量取回，不再逐个用户查一次")
+    void page_loadsRolesInBatch() {
+        SysUser first = user(5L, "student");
+        SysUser second = user(6L, "student2");
+        Page<SysUser> page = new Page<>(1, 10);
+        page.setRecords(List.of(first, second));
+        page.setTotal(2);
+        when(userMapper.selectPage(any(), any())).thenReturn(page);
+        when(userRoleMapper.selectList(any())).thenReturn(List.of(link(5L, 1L), link(6L, 1L)));
+        when(roleMapper.selectBatchIds(any())).thenReturn(List.of(role(1L, "STUDENT", 3)));
+
+        var result = userService.page(1, 10, null, null);
+
+        assertEquals(2, result.records().size());
+        assertEquals(List.of("STUDENT"), result.records().get(0).roles());
+        assertEquals(List.of("STUDENT"), result.records().get(1).roles());
+        verify(roleMapper, never()).selectRoleCodesByUserId(any());
+    }
+
+    @Test
+    @DisplayName("用户列表：本页无数据时不去查角色表")
+    void page_emptyDoesNotQueryRoles() {
+        Page<SysUser> page = new Page<>(1, 10);
+        page.setRecords(List.of());
+        page.setTotal(0);
+        when(userMapper.selectPage(any(), any())).thenReturn(page);
+
+        var result = userService.page(1, 10, null, null);
+
+        assertEquals(0, result.records().size());
+        verify(userRoleMapper, never()).selectList(any());
+    }
+
+    private static SysUser user(Long id, String username) {
+        SysUser user = new SysUser();
+        user.setId(id);
+        user.setUsername(username);
+        user.setStatus(1);
+        return user;
+    }
+
+    private static SysUserRole link(Long userId, Long roleId) {
+        SysUserRole link = new SysUserRole();
+        link.setUserId(userId);
+        link.setRoleId(roleId);
+        return link;
+    }
+
+    private static SysRole role(Long id, String code, Integer sortOrder) {
+        SysRole role = new SysRole();
+        role.setId(id);
+        role.setRoleCode(code);
+        role.setSortOrder(sortOrder);
+        return role;
     }
 }
