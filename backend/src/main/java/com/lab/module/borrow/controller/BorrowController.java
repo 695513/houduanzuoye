@@ -1,0 +1,102 @@
+package com.lab.module.borrow.controller;
+
+import com.lab.common.PageResult;
+import com.lab.common.Result;
+import com.lab.module.borrow.dto.BorrowCreateRequest;
+import com.lab.module.borrow.dto.BorrowVO;
+import com.lab.module.borrow.dto.RejectRequest;
+import com.lab.module.borrow.service.BorrowService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@Tag(name = "设备借用")
+@RestController
+@RequestMapping("/api/borrows")
+@RequiredArgsConstructor
+public class BorrowController {
+
+    private final BorrowService borrowService;
+
+    @Operation(summary = "提交借用申请")
+    @PreAuthorize("hasAuthority('borrow:create')")
+    @PostMapping
+    public Result<Long> create(@Valid @RequestBody BorrowCreateRequest request) {
+        return Result.ok(borrowService.create(request));
+    }
+
+    @Operation(summary = "我的借用单")
+    @PreAuthorize("hasAuthority('borrow:mine')")
+    @GetMapping("/mine")
+    public Result<PageResult<BorrowVO>> mine(@RequestParam(defaultValue = "1") long page,
+                                             @RequestParam(defaultValue = "10") long size) {
+        return Result.ok(borrowService.mine(page, size));
+    }
+
+    @Operation(summary = "全部借用单（管理员）")
+    @PreAuthorize("hasAuthority('borrow:list')")
+    @GetMapping
+    public Result<PageResult<BorrowVO>> pageAll(@RequestParam(defaultValue = "1") long page,
+                                                @RequestParam(defaultValue = "10") long size,
+                                                @RequestParam(required = false) String status,
+                                                @RequestParam(required = false) String keyword) {
+        return Result.ok(borrowService.pageAll(page, size, status, keyword));
+    }
+
+    @Operation(summary = "借用单详情（本人或有全局查看权限）")
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/{id}")
+    public Result<BorrowVO> detail(@PathVariable Long id) {
+        return Result.ok(borrowService.detail(id));
+    }
+
+    @Operation(summary = "审批通过")
+    @PreAuthorize("hasAuthority('borrow:approve')")
+    @PutMapping("/{id}/approve")
+    public Result<Void> approve(@PathVariable Long id) {
+        borrowService.approve(id);
+        return Result.ok();
+    }
+
+    @Operation(summary = "驳回申请")
+    @PreAuthorize("hasAuthority('borrow:reject')")
+    @PutMapping("/{id}/reject")
+    public Result<Void> reject(@PathVariable Long id, @Valid @RequestBody RejectRequest request) {
+        borrowService.reject(id, request.reason());
+        return Result.ok();
+    }
+
+    @Operation(summary = "确认领用（审批通过后，设备交到学生手上）")
+    @PreAuthorize("hasAuthority('borrow:approve')")
+    @PutMapping("/{id}/pickup")
+    public Result<Void> pickup(@PathVariable Long id) {
+        borrowService.pickup(id);
+        return Result.ok();
+    }
+
+    @Operation(summary = "确认归还")
+    @PreAuthorize("hasAuthority('borrow:return')")
+    @PutMapping("/{id}/return")
+    public Result<Void> giveBack(@PathVariable Long id) {
+        borrowService.giveBack(id);
+        return Result.ok();
+    }
+
+    @Operation(summary = "撤销自己的借用单")
+    @PreAuthorize("hasAuthority('borrow:cancel')")
+    @PutMapping("/{id}/cancel")
+    public Result<Void> cancel(@PathVariable Long id) {
+        borrowService.cancel(id);
+        return Result.ok();
+    }
+}

@@ -1,0 +1,252 @@
+package com.lab.module.borrow.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.lab.common.BusinessException;
+import com.lab.common.ErrorCode;
+import com.lab.common.PageResult;
+import com.lab.module.borrow.dto.BorrowCreateRequest;
+import com.lab.module.borrow.dto.BorrowVO;
+import com.lab.module.borrow.entity.BorrowOrder;
+import com.lab.module.borrow.entity.BorrowStatus;
+import com.lab.module.borrow.mapper.BorrowOrderMapper;
+import com.lab.module.device.entity.Device;
+import com.lab.module.device.entity.DeviceStatus;
+import com.lab.module.device.mapper.DeviceMapper;
+import com.lab.module.system.entity.SysUser;
+import com.lab.module.system.mapper.SysUserMapper;
+import com.lab.security.LoginUser;
+import com.lab.security.SecurityUtils;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BorrowService {
+
+    private static final DateTimeFormatter NO_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final BorrowOrderMapper borrowOrderMapper;
+    private final DeviceMapper deviceMapper;
+    private final SysUserMapper userMapper;
+
+    /** 提交借用：设备必须可借，提交后设备立即置为借出，防止被重复申请 */
+    @Transactional
+    public Long create(BorrowCreateRequest request) {
+        Device device = requireDevice(request.deviceId());
+        if (!DeviceStatus.AVAILABLE.name().equals(device.getStatus())) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "该设备当前不可借（状态：" + device.getStatus() + "）");
+        }
+
+        int days = request.borrowDays() == null ? 7 : request.borrowDays();
+        BorrowOrder order = new BorrowOrder();
+        order.setOrderNo(generateOrderNo());
+        order.setDeviceId(device.getId());
+        order.setUserId(SecurityUtils.currentUserId());
+        order.setPurpose(request.purpose());
+        order.setStatus(BorrowStatus.PENDING.name());
+        order.setDueAt(LocalDateTime.now().plusDays(days));
+        borrowOrderMapper.insert(order);
+
+        updateDeviceStatus(device.getId(), DeviceStatus.BORROWED);
+        log.info("提交借用单 {} 设备={} 用户={}", order.getOrderNo(), device.getAssetNo(), order.getUserId());
+        return order.getId();
+    }
+
+    public PageResult<BorrowVO> mine(long page, long size) {
+        LambdaQueryWrapper<BorrowOrder> wrapper = new LambdaQueryWrapper<BorrowOrder>()
+                .eq(BorrowOrder::getUserId, SecurityUtils.currentUserId())
+                .orderByDesc(BorrowOrder::getId);
+        return toPage(page, size, wrapper);
+    }
+
+    public PageResult<BorrowVO> pageAll(long page, long size, String status, String keyword) {
+        LambdaQueryWrapper<BorrowOrder> wrapper = new LambdaQueryWrapper<>();
+        if (status != null && !status.isBlank()) {
+            wrapper.eq(BorrowOrder::getStatus, status);
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            wrapper.and(w -> w.like(BorrowOrder::getOrderNo, keyword).or().like(BorrowOrder::getPurpose, keyword));
+        }
+        wrapper.orderByDesc(BorrowOrder::getId);
+        return toPage(page, size, wrapper);
+    }
+
+    public BorrowVO detail(Long id) {
+        BorrowOrder order = requireOrder(id);
+        // 没有全局查看权限的，只能看自己的单
+        if (!SecurityUtils.currentUser().hasPermission("borrow:list")
+                && !Objects.equals(order.getUserId(), SecurityUtils.currentUserId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "只能查看自己的借用单");
+        }
+        return toVO(order);
+    }
+
+    /** 审批通过：PENDING -> APPROVED */
+    @Transactional
+    public void approve(Long id) {
+        BorrowOrder order = requireOrder(id);
+        transfer(order, BorrowStatus.APPROVED);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.APPROVED.name());
+        update.setApproveBy(SecurityUtils.currentUserId());
+        update.setApproveAt(LocalDateTime.now());
+        borrowOrderMapper.updateById(update);
+        log.info("审批通过借用单 {}", order.getOrderNo());
+    }
+
+    /** 驳回：PENDING -> REJECTED，设备回到可借 */
+    @Transactional
+    public void reject(Long id, String reason) {
+        BorrowOrder order = requireOrder(id);
+        transfer(order, BorrowStatus.REJECTED);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.REJECTED.name());
+        update.setApproveBy(SecurityUtils.currentUserId());
+        update.setApproveAt(LocalDateTime.now());
+        update.setRejectReason(reason);
+        borrowOrderMapper.updateById(update);
+
+        updateDeviceStatus(order.getDeviceId(), DeviceStatus.AVAILABLE);
+        log.info("驳回借用单 {} 原因={}", order.getOrderNo(), reason);
+    }
+
+    /** 确认领用：APPROVED -> BORROWED，设备真正交到学生手上 */
+    @Transactional
+    public void pickup(Long id) {
+        BorrowOrder order = requireOrder(id);
+        transfer(order, BorrowStatus.BORROWED);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.BORROWED.name());
+        borrowOrderMapper.updateById(update);
+        log.info("确认领用借用单 {}", order.getOrderNo());
+    }
+
+    /** 确认归还：BORROWED/OVERDUE -> RETURNED，设备回到可借 */
+    @Transactional
+    public void giveBack(Long id) {
+        BorrowOrder order = requireOrder(id);
+        transfer(order, BorrowStatus.RETURNED);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.RETURNED.name());
+        update.setReturnAt(LocalDateTime.now());
+        borrowOrderMapper.updateById(update);
+
+        updateDeviceStatus(order.getDeviceId(), DeviceStatus.AVAILABLE);
+        log.info("确认归还借用单 {}", order.getOrderNo());
+    }
+
+    /** 撤销：只有申请人自己，且只能在待审批/已通过时撤销 */
+    @Transactional
+    public void cancel(Long id) {
+        BorrowOrder order = requireOrder(id);
+        if (!Objects.equals(order.getUserId(), SecurityUtils.currentUserId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "只能撤销自己的借用单");
+        }
+        transfer(order, BorrowStatus.CANCELLED);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.CANCELLED.name());
+        borrowOrderMapper.updateById(update);
+
+        updateDeviceStatus(order.getDeviceId(), DeviceStatus.AVAILABLE);
+        log.info("撤销借用单 {}", order.getOrderNo());
+    }
+
+    /** 状态机校验：非法跳转统一在这里拦下 */
+    private void transfer(BorrowOrder order, BorrowStatus target) {
+        BorrowStatus current = BorrowStatus.valueOf(order.getStatus());
+        if (!current.canTransferTo(target)) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                    "当前状态为 " + current + "，不能变更为 " + target);
+        }
+    }
+
+    private void updateDeviceStatus(Long deviceId, DeviceStatus status) {
+        Device update = new Device();
+        update.setId(deviceId);
+        update.setStatus(status.name());
+        deviceMapper.updateById(update);
+    }
+
+    private BorrowOrder requireOrder(Long id) {
+        BorrowOrder order = borrowOrderMapper.selectById(id);
+        if (order == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "借用单不存在");
+        }
+        return order;
+    }
+
+    private Device requireDevice(Long id) {
+        Device device = deviceMapper.selectById(id);
+        if (device == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "设备不存在");
+        }
+        return device;
+    }
+
+    private String generateOrderNo() {
+        return "BO" + LocalDateTime.now().format(NO_FORMAT) + ThreadLocalRandom.current().nextInt(1000, 10000);
+    }
+
+    private PageResult<BorrowVO> toPage(long page, long size, LambdaQueryWrapper<BorrowOrder> wrapper) {
+        Page<BorrowOrder> result = borrowOrderMapper.selectPage(new Page<>(page, size), wrapper);
+        Map<Long, Device> devices = loadDevices(result.getRecords());
+        Map<Long, SysUser> users = loadUsers(result.getRecords());
+        List<BorrowVO> records = result.getRecords().stream()
+                .map(order -> toVO(order, devices.get(order.getDeviceId()), users.get(order.getUserId())))
+                .toList();
+        return PageResult.of(result.getTotal(), page, size, records);
+    }
+
+    private BorrowVO toVO(BorrowOrder order) {
+        return toVO(order, deviceMapper.selectById(order.getDeviceId()), userMapper.selectById(order.getUserId()));
+    }
+
+    private BorrowVO toVO(BorrowOrder order, Device device, SysUser user) {
+        return new BorrowVO(order.getId(), order.getOrderNo(), order.getDeviceId(),
+                device == null ? null : device.getName(),
+                device == null ? null : device.getAssetNo(),
+                order.getUserId(), user == null ? null : user.getRealName(),
+                order.getPurpose(), order.getStatus(), order.getApproveBy(), order.getApproveAt(),
+                order.getRejectReason(), order.getDueAt(), order.getReturnAt(), order.getCreatedAt());
+    }
+
+    private Map<Long, Device> loadDevices(List<BorrowOrder> orders) {
+        List<Long> ids = orders.stream().map(BorrowOrder::getDeviceId).distinct().toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return deviceMapper.selectBatchIds(ids).stream()
+                .collect(Collectors.toMap(Device::getId, d -> d, (a, b) -> a));
+    }
+
+    private Map<Long, SysUser> loadUsers(List<BorrowOrder> orders) {
+        List<Long> ids = orders.stream().map(BorrowOrder::getUserId).distinct().toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return userMapper.selectBatchIds(ids).stream()
+                .collect(Collectors.toMap(SysUser::getId, u -> u, (a, b) -> a));
+    }
+}
