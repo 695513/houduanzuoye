@@ -9,6 +9,7 @@ import com.lab.common.PasswordPolicy;
 import com.lab.module.system.dto.UserCreateRequest;
 import com.lab.module.system.dto.UserUpdateRequest;
 import com.lab.module.system.dto.UserVO;
+import com.lab.module.system.dto.RepairerVO;
 import com.lab.module.system.entity.SysRole;
 import com.lab.module.system.entity.SysUser;
 import com.lab.module.system.entity.SysUserRole;
@@ -146,8 +147,15 @@ public class UserService {
         log.info("用户 {} 角色更新为 {}", id, roleIds);
     }
 
-    private void checkRolesExist(List<Long> roleIds) {
-        long count = roleMapper.selectCount(new LambdaQueryWrapper<SysRole>().in(SysRole::getId, roleIds));
+    /** 派单时选维修员，有 repair:assign 权限就能调 */
+    public List<RepairerVO> listRepairers() {
+        return userMapper.selectByRoleCode("REPAIRER").stream()
+                .map(u -> new RepairerVO(u.getId(), u.getUsername(),
+                        u.getRealName() == null ? u.getUsername() : u.getRealName()))
+                .toList();
+    }
+
+    private void checkRolesExist(List<Long> roleIds) {        long count = roleMapper.selectCount(new LambdaQueryWrapper<SysRole>().in(SysRole::getId, roleIds));
         if (count != roleIds.size()) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "存在不存在的角色 id");
         }
