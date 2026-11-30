@@ -49,6 +49,13 @@ public class UserController {
         return Result.ok(userService.detail(id));
     }
 
+    @Operation(summary = "维修员列表（派单下拉用）")
+    @PreAuthorize("hasAuthority('repair:assign')")
+    @GetMapping("/repairers")
+    public Result<java.util.List<com.lab.module.system.dto.RepairerVO>> repairers() {
+        return Result.ok(userService.listRepairers());
+    }
+
     @Operation(summary = "新增用户")
     @PreAuthorize("hasAuthority('user:create')")
     @PostMapping
