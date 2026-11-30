@@ -24,6 +24,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -121,6 +122,7 @@ public class UserService {
     }
 
     /** 禁用时顺便把 token 版本 +1，让该用户已登录的会话立即失效 */
+    @Transactional
     public void updateStatus(Long id, Integer status) {
         SysUser user = requireUser(id);
         if (Objects.equals(id, SecurityUtils.currentUserId()) && status == 0) {
@@ -158,8 +160,11 @@ public class UserService {
                 .toList();
     }
 
-    private void checkRolesExist(List<Long> roleIds) {        long count = roleMapper.selectCount(new LambdaQueryWrapper<SysRole>().in(SysRole::getId, roleIds));
-        if (count != roleIds.size()) {
+    private void checkRolesExist(List<Long> roleIds) {
+        // 入参可能带重复 id，按去重后的数量比对，否则 [1, 1] 会被误判成"存在不存在的角色 id"
+        long distinct = new HashSet<>(roleIds).size();
+        long count = roleMapper.selectCount(new LambdaQueryWrapper<SysRole>().in(SysRole::getId, roleIds));
+        if (count != distinct) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "存在不存在的角色 id");
         }
     }

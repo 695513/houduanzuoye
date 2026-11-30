@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -100,6 +101,20 @@ class UserServiceTest {
 
         userService.updateStatus(5L, 0);
 
+        verify(userMapper).bumpTokenVersion(5L);
+    }
+
+    @Test
+    @DisplayName("分配角色：roleIds 含重复 id 时按去重后校验，不能误报不存在")
+    void assignRoles_duplicateIds() {
+        SysUser user = new SysUser();
+        user.setId(5L);
+        when(userMapper.selectById(5L)).thenReturn(user);
+        when(roleMapper.selectCount(any())).thenReturn(1L);
+
+        userService.assignRoles(5L, List.of(1L, 1L));
+
+        verify(userRoleMapper, times(2)).insertUserRole(5L, 1L);
         verify(userMapper).bumpTokenVersion(5L);
     }
 }
