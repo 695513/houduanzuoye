@@ -9,6 +9,9 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
 
@@ -55,6 +58,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Result<Void>> handleAuth(AuthenticationException e) {
         return build(ErrorCode.UNAUTHORIZED, "未登录或登录已失效");
+    }
+
+    /**
+     * 访问了不存在的接口或静态资源。
+     * 这些是用户敲错地址、前端版本不一致导致的正常现象，不是服务端故障：
+     * 不能落到下面的兜底分支去记 error 日志，也不该回 500。
+     */
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<Result<Void>> handleNoHandler(Exception e) {
+        return build(ErrorCode.NOT_FOUND, "接口不存在：" + e.getMessage());
+    }
+
+    /** 请求方法不支持，例如对只读接口发了 PUT */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Result<Void>> handleMethodNotAllowed(HttpRequestMethodNotSupportedException e) {
+        return build(ErrorCode.METHOD_NOT_ALLOWED,
+                "该接口不支持 " + e.getMethod() + " 方法，支持：" + e.getSupportedHttpMethods());
     }
 
     /** 兜底：只记日志，向前端返回通用文案 */

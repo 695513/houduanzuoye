@@ -13,6 +13,7 @@ public enum ErrorCode {
     BUSINESS_ERROR(1002, 400, "业务规则不满足"),
     NOT_FOUND(1003, 404, "资源不存在"),
     CONFLICT(1004, 409, "数据已存在"),
+    METHOD_NOT_ALLOWED(1005, 405, "请求方法不支持"),
     UNAUTHORIZED(1401, 401, "未登录或登录已失效"),
     FORBIDDEN(1403, 403, "没有操作权限"),
     SERVER_ERROR(1500, 500, "服务器内部错误");
