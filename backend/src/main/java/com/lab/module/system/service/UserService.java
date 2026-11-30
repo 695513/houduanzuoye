@@ -43,6 +43,7 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private static final String DEFAULT_ROLE_CODE = "STUDENT";
+    private static final String SUPER_ADMIN_ROLE = "SUPER_ADMIN";
 
     private final SysUserMapper userMapper;
     private final SysRoleMapper roleMapper;
@@ -157,7 +158,8 @@ public class UserService {
         if (Objects.equals(id, SecurityUtils.currentUserId())) {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "不能删除当前登录的账号");
         }
-        requireUser(id);
+        SysUser user = requireUser(id);
+        ensureNotLastSuperAdmin(user, "删除");
         userRoleMapper.delete(new LambdaQueryWrapper<SysUserRole>().eq(SysUserRole::getUserId, id));
         userMapper.deleteById(id);
         log.info("管理员删除用户 id={}", id);
@@ -169,6 +171,9 @@ public class UserService {
         SysUser user = requireUser(id);
         if (Objects.equals(id, SecurityUtils.currentUserId()) && status == 0) {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "不能禁用当前登录的账号");
+        }
+        if (status == 0) {
+            ensureNotLastSuperAdmin(user, "禁用");
         }
         SysUser update = new SysUser();
         update.setId(id);
@@ -208,6 +213,21 @@ public class UserService {
         long count = roleMapper.selectCount(new LambdaQueryWrapper<SysRole>().in(SysRole::getId, roleIds));
         if (count != distinct) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "存在不存在的角色 id");
+        }
+    }
+
+    /**
+     * 超级管理员是最后的救命稻草：把最后一个可用超管删掉或禁用，系统就再也没人能进角色权限页，
+     * 只能改数据库救回来。维护类系统里这类自锁是典型的"上线后才发现的坑"。
+     * selectByRoleCode 只返回 status = 1 的用户，所以这里数出来的就是"还能登录的超管"。
+     */
+    private void ensureNotLastSuperAdmin(SysUser user, String action) {
+        if (!roleMapper.selectRoleCodesByUserId(user.getId()).contains(SUPER_ADMIN_ROLE)) {
+            return;
+        }
+        if (userMapper.selectByRoleCode(SUPER_ADMIN_ROLE).size() <= 1) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                    "系统至少要保留一个可用的超级管理员，不能" + action + "最后一个");
         }
     }
 

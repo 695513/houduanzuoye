@@ -155,6 +155,60 @@ class UserServiceTest {
         verify(userRoleMapper, never()).selectList(any());
     }
 
+    @Test
+    @DisplayName("删除用户：不能删除最后一个可用的超级管理员")
+    void delete_lastSuperAdmin() {
+        when(userMapper.selectById(2L)).thenReturn(user(2L, "admin2"));
+        when(roleMapper.selectRoleCodesByUserId(2L)).thenReturn(List.of("SUPER_ADMIN"));
+        when(userMapper.selectByRoleCode("SUPER_ADMIN")).thenReturn(List.of(user(2L, "admin2")));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> userService.delete(2L));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(userMapper, never()).deleteById(2L);
+    }
+
+    @Test
+    @DisplayName("删除用户：还有别的超管时可以删")
+    void delete_superAdminWithOthers() {
+        when(userMapper.selectById(2L)).thenReturn(user(2L, "admin2"));
+        when(roleMapper.selectRoleCodesByUserId(2L)).thenReturn(List.of("SUPER_ADMIN"));
+        when(userMapper.selectByRoleCode("SUPER_ADMIN"))
+                .thenReturn(List.of(user(1L, "admin"), user(2L, "admin2")));
+
+        userService.delete(2L);
+
+        verify(userMapper).deleteById(2L);
+        verify(userRoleMapper).delete(any());
+    }
+
+    @Test
+    @DisplayName("禁用用户：不能禁用最后一个可用的超级管理员")
+    void updateStatus_disableLastSuperAdmin() {
+        when(userMapper.selectById(2L)).thenReturn(user(2L, "admin2"));
+        when(roleMapper.selectRoleCodesByUserId(2L)).thenReturn(List.of("SUPER_ADMIN"));
+        when(userMapper.selectByRoleCode("SUPER_ADMIN")).thenReturn(List.of(user(2L, "admin2")));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> userService.updateStatus(2L, 0));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(userMapper, never()).bumpTokenVersion(2L);
+    }
+
+    @Test
+    @DisplayName("禁用普通学生不受超管数量限制")
+    void updateStatus_disableStudent() {
+        when(userMapper.selectById(5L)).thenReturn(user(5L, "student"));
+        when(roleMapper.selectRoleCodesByUserId(5L)).thenReturn(List.of("STUDENT"));
+
+        userService.updateStatus(5L, 0);
+
+        verify(userMapper).updateById(any(SysUser.class));
+        verify(userMapper).bumpTokenVersion(5L);
+        verify(userMapper, never()).selectByRoleCode(any());
+    }
+
     private static SysUser user(Long id, String username) {
         SysUser user = new SysUser();
         user.setId(id);
