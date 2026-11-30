@@ -46,7 +46,7 @@ class BorrowServiceTest {
 
     @BeforeEach
     void setUp() {
-        loginAs(4L, "student");
+        loginAs(4L, "student", false);
     }
 
     @AfterEach
@@ -54,9 +54,11 @@ class BorrowServiceTest {
         SecurityContextHolder.clearContext();
     }
 
-    private void loginAs(Long userId, String username) {
-        LoginUser user = new LoginUser(userId, username, "陆同学", 0,
-                List.of("STUDENT"), Set.of("borrow:create"));
+    private void loginAs(Long userId, String username, boolean withListPermission) {
+        Set<String> perms = withListPermission
+                ? Set.of("borrow:create", "borrow:mine", "borrow:cancel", "borrow:list")
+                : Set.of("borrow:create", "borrow:mine", "borrow:cancel");
+        LoginUser user = new LoginUser(userId, username, "陆同学", 0, List.of("STUDENT"), perms);
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(user, null, List.of()));
     }
@@ -68,6 +70,16 @@ class BorrowServiceTest {
         device.setName("生物显微镜");
         device.setStatus(status);
         return device;
+    }
+
+    private BorrowOrder order(Long id, Long userId, String status) {
+        BorrowOrder order = new BorrowOrder();
+        order.setId(id);
+        order.setOrderNo("BO2026" + id);
+        order.setUserId(userId);
+        order.setDeviceId(1L);
+        order.setStatus(status);
+        return order;
     }
 
     @Test
@@ -94,15 +106,40 @@ class BorrowServiceTest {
     }
 
     @Test
+    @DisplayName("审批通过：待审批的单据变成已通过")
+    void approve_success() {
+        when(borrowOrderMapper.selectById(6L)).thenReturn(order(6L, 4L, "PENDING"));
+
+        borrowService.approve(6L);
+
+        verify(borrowOrderMapper).updateById(any(BorrowOrder.class));
+    }
+
+    @Test
+    @DisplayName("驳回：单据变成已驳回，设备回到可借")
+    void reject_success() {
+        when(borrowOrderMapper.selectById(7L)).thenReturn(order(7L, 4L, "PENDING"));
+
+        borrowService.reject(7L, "设备已预约");
+
+        verify(borrowOrderMapper).updateById(any(BorrowOrder.class));
+        verify(deviceMapper).updateById(any(Device.class));
+    }
+
+    @Test
+    @DisplayName("确认领用：已通过变成已借出")
+    void pickup_success() {
+        when(borrowOrderMapper.selectById(8L)).thenReturn(order(8L, 4L, "APPROVED"));
+
+        borrowService.pickup(8L);
+
+        verify(borrowOrderMapper).updateById(any(BorrowOrder.class));
+    }
+
+    @Test
     @DisplayName("撤销：只能撤销自己的借用单")
     void cancel_othersOrder() {
-        BorrowOrder order = new BorrowOrder();
-        order.setId(9L);
-        order.setOrderNo("BO20261130000009");
-        order.setUserId(5L);
-        order.setDeviceId(1L);
-        order.setStatus("PENDING");
-        when(borrowOrderMapper.selectById(9L)).thenReturn(order);
+        when(borrowOrderMapper.selectById(9L)).thenReturn(order(9L, 5L, "PENDING"));
 
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.cancel(9L));
 
@@ -111,15 +148,19 @@ class BorrowServiceTest {
     }
 
     @Test
+    @DisplayName("详情：没有全局查看权限的人不能看别人的单")
+    void detail_forbidden() {
+        when(borrowOrderMapper.selectById(9L)).thenReturn(order(9L, 5L, "PENDING"));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.detail(9L));
+
+        assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
+    }
+
+    @Test
     @DisplayName("归还：已归还的单据不能再次归还（非法跳转）")
     void giveBack_illegalTransition() {
-        BorrowOrder order = new BorrowOrder();
-        order.setId(6L);
-        order.setOrderNo("BO20261130000006");
-        order.setUserId(4L);
-        order.setDeviceId(1L);
-        order.setStatus("RETURNED");
-        when(borrowOrderMapper.selectById(6L)).thenReturn(order);
+        when(borrowOrderMapper.selectById(6L)).thenReturn(order(6L, 4L, "RETURNED"));
 
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.giveBack(6L));
 

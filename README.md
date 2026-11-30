@@ -39,13 +39,62 @@
 
 ## 4. 系统架构
 
-（待补：系统架构图、后端分层图、登录→鉴权时序图；素材见 `docs/数据模型.md` 与 `docs/接口清单.md`）
+### 4.1 部署结构
+
+```mermaid
+flowchart LR
+    B["浏览器"] --> V["Vue 3 + Element Plus<br/>Vite Dev Server :5173"]
+    V -->|"axios /api 代理"| S["Spring Boot :8080"]
+    S --> F["Spring Security 过滤器链<br/>JwtAuthenticationFilter"]
+    F --> C["Controller<br/>只接参 + 返回"]
+    C --> SV["Service<br/>业务规则 / 事务 / 归属校验"]
+    SV --> M["Mapper<br/>MyBatis-Plus"]
+    M --> DB[("MySQL 8<br/>lab_db 10 张表")]
+    S -.-> DOC["SpringDoc<br/>/swagger-ui.html"]
+```
+
+### 4.2 后端包结构
 
 ```
-浏览器 ──► Vue 3 (Vite dev server) ──► Spring Boot
-                                        ├── Security 过滤器链 (JWT)
-                                        ├── Controller ──► Service ──► Mapper
-                                        └── MySQL 8 (lab_db)
+com.lab
+├── common        统一返回 Result、错误码、业务异常、全局异常处理
+├── config        Security / MyBatis-Plus 分页 / OpenAPI
+├── security      JWT 签发解析、认证过滤器、当前用户、权限工具
+└── module
+    ├── auth      注册、登录、退出、当前用户
+    ├── system    用户、角色、权限管理
+    ├── device    分类、设备台账
+    ├── borrow    借用单与状态机
+    └── repair    维修工单与状态机
+```
+
+### 4.3 一次请求的完整链路（登录 → 携带 Token → 权限校验）
+
+```mermaid
+sequenceDiagram
+    participant U as 浏览器
+    participant F as JwtAuthenticationFilter
+    participant C as Controller
+    participant S as Service
+    participant D as MySQL
+
+    U->>C: POST /api/auth/login（用户名、密码）
+    C->>S: AuthService.login()
+    S->>D: 按 username 查用户
+    D-->>S: BCrypt 密文
+    S->>S: passwordEncoder.matches() 校验
+    S-->>U: JWT（sub=用户 id，tv=token_version）
+
+    U->>F: GET /api/devices + Authorization: Bearer <token>
+    F->>F: 验签、验过期
+    F->>D: 查用户，比对 token_version
+    D-->>F: 用户 + 版本号
+    F->>D: 装载角色与权限码
+    F->>C: 放入 SecurityContext 后放行
+    C->>C: @PreAuthorize("hasAuthority('device:list')")
+    C->>S: DeviceService.page()
+    S->>D: 分页查询
+    D-->>U: {code, message, data}
 ```
 
 ## 5. RBAC 设计
@@ -72,6 +121,12 @@
 | 超级管理员 | 用户管理（增删改查/禁用/分配角色）、角色管理（增删改查/分配权限）、审计日志 |
 
 > 未完成项将在每次提交后更新。
+
+界面截图：
+
+![登录](docs/screenshots/06-login.png)
+![设备台账](docs/screenshots/07-devices.png)
+![借用审批](docs/screenshots/08-approvals.png)
 
 ## 8. 接口文档
 
@@ -148,18 +203,23 @@ cd backend
 mvn test
 ```
 
-当前状态：18 个用例全部通过，后续按 `docs/任务分工.md` 扩到 22 个以上。
+当前状态：**55 个用例全部通过**，Service 层行覆盖率 **62.0%**（330 / 532 行）。
 
-| 测试类 | 覆盖内容 |
-|---|---|
-| `AuthServiceTest` | 注册成功/重复用户名/弱密码、登录成功/密码错误/账号禁用、退出后 token_version+1、当前用户信息 |
-| `AuthControllerTest` | 登录返回 token、缺参返回 400、当前用户接口返回权限列表 |
-| `UserServiceTest` | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1 |
-| `RoleServiceTest` | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒 |
+![覆盖率报告](docs/screenshots/05-coverage.png)
 
-覆盖率：用 IDEA 的 Run with Coverage 生成报告（项目路径含中文时 JaCoCo 的 agent 写文件会失败，改用 IDEA 自带覆盖率，任务书允许工具不限）。
+| 测试类 | 用例数 | 覆盖内容 |
+|---|---|---|
+| `AuthServiceTest` | 8 | 注册成功/重复用户名/弱密码、登录成功/密码错误/账号禁用、退出后 token_version+1、当前用户信息 |
+| `AuthControllerTest` | 3 | 登录返回 token、缺参返回 400、当前用户接口返回权限列表 |
+| `UserServiceTest` | 4 | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1 |
+| `RoleServiceTest` | 3 | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒 |
+| `PermissionServiceTest` | 1 | 权限列表返回权限码与类型 |
+| `DeviceServiceTest` | 12 | 分页筛选、非法状态参数、资产号重复、分类不存在、借出中不可删、分类下有设备不可删 |
+| `CategoryServiceTest` | 6 | 新增/修改重名冲突、分类不存在、空分类可删 |
+| `BorrowServiceTest` | 8 | 设备不可借、提交后设备置借出、审批/驳回/领用、只能撤销自己的单、已归还不能再归还 |
+| `RepairServiceTest` | 10 | 设备不存在/已报废/重复报修、派单给不存在的维修员、只能完成派给自己的工单、关闭后设备回可借 |
 
-（待补：覆盖率截图 `docs/screenshots/05-coverage.png`）
+覆盖率说明：本机项目路径含中文，JaCoCo 的 agent 写数据文件会失败，因此把 `backend` 复制到英文路径下执行 `mvn test` 生成报告（工具不限，任务书允许）。
 
 ## 12. 附加分申请
 
