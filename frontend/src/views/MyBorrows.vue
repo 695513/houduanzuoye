@@ -27,8 +27,9 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { borrowApi } from '../api'
+import { confirmAction } from '../utils/confirm'
 
 const rows = ref([])
 const total = ref(0)
@@ -61,7 +62,7 @@ async function load(p = page.value) {
 }
 
 async function handleCancel(row) {
-  await ElMessageBox.confirm(`确定撤销单号 ${row.orderNo} 吗？`, '提示', { type: 'warning' })
+  if (!(await confirmAction(`确定撤销单号 ${row.orderNo} 吗？`))) return
   await borrowApi.cancel(row.id)
   ElMessage.success('已撤销')
   load()

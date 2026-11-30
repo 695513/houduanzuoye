@@ -61,8 +61,9 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { repairApi, systemApi } from '../api'
+import { confirmAction } from '../utils/confirm'
 import { userStore } from '../store/user'
 
 const rows = ref([])
@@ -134,7 +135,7 @@ async function submitComplete() {
 }
 
 async function handleClose(row) {
-  await ElMessageBox.confirm('确认维修结果并关闭工单？设备将恢复为可借', '验收', { type: 'warning' })
+  if (!(await confirmAction('确认维修结果并关闭工单？设备将恢复为可借', '验收'))) return
   await repairApi.close(row.id)
   ElMessage.success('已验收关闭')
   load()

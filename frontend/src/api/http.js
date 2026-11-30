@@ -34,7 +34,11 @@ http.interceptors.response.use(
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       ElMessage.warning('登录已失效，请重新登录')
-      router.push('/login')
+      // 带上当前地址，重新登录后回到原来那一页（Login.vue 已经会读 redirect）
+      const current = router.currentRoute.value
+      if (current.name !== 'login') {
+        router.push({ path: '/login', query: { redirect: current.fullPath } })
+      }
     } else if (status === 403) {
       ElMessage.error(message || '没有操作权限')
       router.push('/403')

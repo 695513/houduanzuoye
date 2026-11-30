@@ -80,8 +80,9 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { borrowApi, deviceApi } from '../api'
+import { confirmAction } from '../utils/confirm'
 import { userStore } from '../store/user'
 
 const rows = ref([])
@@ -150,7 +151,7 @@ async function saveDevice() {
 }
 
 async function handleDelete(row) {
-  await ElMessageBox.confirm(`确定删除设备「${row.name}」吗？`, '提示', { type: 'warning' })
+  if (!(await confirmAction(`确定删除设备「${row.name}」吗？`))) return
   await deviceApi.remove(row.id)
   ElMessage.success('已删除')
   load()

@@ -46,8 +46,9 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { borrowApi } from '../api'
+import { confirmAction, promptAction } from '../utils/confirm'
 import { userStore } from '../store/user'
 
 const rows = ref([])
@@ -91,10 +92,11 @@ async function handleApprove(row) {
 }
 
 async function handleReject(row) {
-  const { value } = await ElMessageBox.prompt('请输入驳回原因', '驳回申请', {
+  const reason = await promptAction('请输入驳回原因', '驳回申请', {
     inputValidator: v => (v ? true : '原因不能为空')
   })
-  await borrowApi.reject(row.id, value)
+  if (reason === null) return
+  await borrowApi.reject(row.id, reason)
   ElMessage.success('已驳回')
   load()
 }
@@ -106,7 +108,7 @@ async function handlePickup(row) {
 }
 
 async function handleReturn(row) {
-  await ElMessageBox.confirm('确认设备已归还？', '提示', { type: 'warning' })
+  if (!(await confirmAction('确认设备已归还？'))) return
   await borrowApi.giveBack(row.id)
   ElMessage.success('已归还')
   load()

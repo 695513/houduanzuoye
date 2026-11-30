@@ -55,8 +55,9 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { systemApi } from '../api'
+import { confirmAction } from '../utils/confirm'
 import { userStore } from '../store/user'
 
 const rows = ref([])
@@ -89,7 +90,7 @@ async function load(p = page.value) {
 
 async function toggleStatus(row, enabled) {
   const action = enabled ? '启用' : '禁用'
-  await ElMessageBox.confirm(`确定${action}用户「${row.username}」吗？`, '提示', { type: 'warning' })
+  if (!(await confirmAction(`确定${action}用户「${row.username}」吗？`))) return
   await systemApi.updateStatus(row.id, enabled ? 1 : 0)
   ElMessage.success(`已${action}`)
   load()
