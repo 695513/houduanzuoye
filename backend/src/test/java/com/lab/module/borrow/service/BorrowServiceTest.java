@@ -15,19 +15,23 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -165,5 +169,34 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.giveBack(6L));
 
         assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("逾期扫描：没有超期单据时不做任何更新")
+    void markOverdue_none() {
+        when(borrowOrderMapper.selectList(any())).thenReturn(List.of());
+
+        int count = borrowService.markOverdue();
+
+        assertEquals(0, count);
+        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+    }
+
+    @Test
+    @DisplayName("逾期扫描：超期单据全部置为 OVERDUE 并返回条数")
+    void markOverdue_marksAll() {
+        BorrowOrder first = order(11L, 4L, "BORROWED");
+        first.setDueAt(LocalDateTime.now().minusDays(2));
+        BorrowOrder second = order(12L, 5L, "BORROWED");
+        second.setDueAt(LocalDateTime.now().minusHours(1));
+        when(borrowOrderMapper.selectList(any())).thenReturn(List.of(first, second));
+
+        int count = borrowService.markOverdue();
+
+        assertEquals(2, count);
+        ArgumentCaptor<BorrowOrder> captor = ArgumentCaptor.forClass(BorrowOrder.class);
+        verify(borrowOrderMapper, times(2)).updateById(captor.capture());
+        assertTrue(captor.getAllValues().stream()
+                .allMatch(o -> "OVERDUE".equals(o.getStatus())));
     }
 }

@@ -155,6 +155,32 @@ public class BorrowService {
         log.info("确认归还借用单 {}", order.getOrderNo());
     }
 
+    /**
+     * 逾期标记：把已借出且超过应归还时间的单据改成 OVERDUE。
+     * 由 BorrowOverdueTask 定时调用，也可以手动触发（便于联调和补数据）。
+     *
+     * @return 本次被标记为逾期的单据数量
+     */
+    @Transactional
+    public int markOverdue() {
+        List<BorrowOrder> overdueOrders = borrowOrderMapper.selectList(new LambdaQueryWrapper<BorrowOrder>()
+                .eq(BorrowOrder::getStatus, BorrowStatus.BORROWED.name())
+                .isNotNull(BorrowOrder::getDueAt)
+                .lt(BorrowOrder::getDueAt, LocalDateTime.now()));
+        if (overdueOrders.isEmpty()) {
+            return 0;
+        }
+
+        for (BorrowOrder order : overdueOrders) {
+            BorrowOrder update = new BorrowOrder();
+            update.setId(order.getId());
+            update.setStatus(BorrowStatus.OVERDUE.name());
+            borrowOrderMapper.updateById(update);
+        }
+        log.info("逾期标记：{} 条借用单已置为 OVERDUE", overdueOrders.size());
+        return overdueOrders.size();
+    }
+
     /** 撤销：只有申请人自己，且只能在待审批/已通过时撤销 */
     @Transactional
     public void cancel(Long id) {
