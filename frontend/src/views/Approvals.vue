@@ -6,15 +6,17 @@
           <el-option label="待审批" value="PENDING" />
           <el-option label="已通过" value="APPROVED" />
           <el-option label="已借出" value="BORROWED" />
+          <el-option label="已逾期" value="OVERDUE" />
           <el-option label="已归还" value="RETURNED" />
           <el-option label="已驳回" value="REJECTED" />
           <el-option label="已撤销" value="CANCELLED" />
         </el-select>
         <el-input v-model="keyword" placeholder="单号 / 用途" clearable style="width: 200px" />
         <el-button type="primary" @click="load(1)">查询</el-button>
+        <el-button @click="handleMarkOverdue">标记逾期</el-button>
       </div>
 
-      <el-table :data="rows" v-loading="loading" border stripe>
+      <el-table :data="rows" v-loading="loading" border stripe :row-class-name="rowClass">
         <el-table-column prop="orderNo" label="单号" width="180" />
         <el-table-column prop="deviceName" label="设备" min-width="130" />
         <el-table-column prop="userName" label="申请人" width="100" />
@@ -24,6 +26,7 @@
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column prop="dueAt" label="应归还" width="170" />
         <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 'PENDING' && userStore.has('borrow:approve')" link type="success"
@@ -32,7 +35,7 @@
               @click="handleReject(row)">驳回</el-button>
             <el-button v-if="row.status === 'APPROVED' && userStore.has('borrow:approve')" link type="primary"
               @click="handlePickup(row)">确认领用</el-button>
-            <el-button v-if="row.status === 'BORROWED' && userStore.has('borrow:return')" link type="warning"
+            <el-button v-if="canReturn(row) && userStore.has('borrow:return')" link type="warning"
               @click="handleReturn(row)">确认归还</el-button>
           </template>
         </el-table-column>
@@ -68,6 +71,11 @@ const statusType = s => ({
   PENDING: 'warning', APPROVED: 'primary', REJECTED: 'danger', BORROWED: 'warning',
   RETURNED: 'success', CANCELLED: 'info', OVERDUE: 'danger'
 }[s] || 'info')
+
+// 已借出与已逾期都应该能归还：逾期只是超期，设备仍在学生手上
+const canReturn = row => ['BORROWED', 'OVERDUE'].includes(row.status)
+
+const rowClass = ({ row }) => (row.status === 'OVERDUE' ? 'overdue-row' : '')
 
 async function load(p = page.value) {
   page.value = p
@@ -114,6 +122,13 @@ async function handleReturn(row) {
   load()
 }
 
+// 定时任务每小时跑一次，这里给管理员一个立即触发的入口（演示/补数据用）
+async function handleMarkOverdue() {
+  const count = await borrowApi.markOverdue()
+  ElMessage.success(count > 0 ? `已将 ${count} 条单据标记为逾期` : '没有需要标记的逾期单据')
+  load()
+}
+
 onMounted(() => load(1))
 </script>
 
@@ -127,5 +142,9 @@ onMounted(() => load(1))
 .pager {
   margin-top: 12px;
   justify-content: flex-end;
+}
+
+:deep(.overdue-row) {
+  background-color: #fef0f0;
 }
 </style>

@@ -92,6 +92,13 @@ public class BorrowController {
         return Result.ok();
     }
 
+    @Operation(summary = "手动触发逾期标记（定时任务的兜底入口，返回本次标记条数）")
+    @PreAuthorize("hasAuthority('borrow:list')")
+    @PostMapping("/overdue/mark")
+    public Result<Integer> markOverdue() {
+        return Result.ok(borrowService.markOverdue());
+    }
+
     @Operation(summary = "撤销自己的借用单")
     @PreAuthorize("hasAuthority('borrow:cancel')")
     @PutMapping("/{id}/cancel")

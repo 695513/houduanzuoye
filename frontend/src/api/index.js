@@ -23,6 +23,7 @@ export const borrowApi = {
   reject: (id, reason) => http.put(`/borrows/${id}/reject`, { reason }),
   pickup: id => http.put(`/borrows/${id}/pickup`),
   giveBack: id => http.put(`/borrows/${id}/return`),
+  markOverdue: () => http.post('/borrows/overdue/mark'),
   cancel: id => http.put(`/borrows/${id}/cancel`)
 }
 
