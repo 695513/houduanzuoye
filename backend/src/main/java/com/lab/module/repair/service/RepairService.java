@@ -55,6 +55,11 @@ public class RepairService {
         if (DeviceStatus.SCRAPPED.name().equals(device.getStatus())) {
             throw new BusinessException(ErrorCode.BUSINESS_ERROR, "已报废的设备不能报修");
         }
+        // 设备正在别人手上时不能报修：报修会把设备状态改成维修中，后续归还又会把它改回可借，
+        // 两边的状态写入互相覆盖，借用单与设备就对不上了。先让对方归还，再报修。
+        if (DeviceStatus.BORROWED.name().equals(device.getStatus())) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "该设备已借出，需先归还后才能报修");
+        }
         long openTickets = repairTicketMapper.selectCount(new LambdaQueryWrapper<RepairTicket>()
                 .eq(RepairTicket::getDeviceId, device.getId())
                 .in(RepairTicket::getStatus, RepairStatus.REPORTED.name(), RepairStatus.ASSIGNED.name()));

@@ -107,6 +107,19 @@ class RepairServiceTest {
     }
 
     @Test
+    @DisplayName("报修：设备已借出时拒绝，避免覆盖借用单的设备状态")
+    void create_borrowedDevice() {
+        when(deviceMapper.selectById(1L)).thenReturn(device(DeviceStatus.BORROWED.name()));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> repairService.create(new RepairCreateRequest(1L, "屏幕碎了")));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(repairTicketMapper, never()).insert(any(RepairTicket.class));
+        verify(deviceMapper, never()).updateById(any(Device.class));
+    }
+
+    @Test
     @DisplayName("报修：同一设备已有未完成工单时拒绝重复报修")
     void create_hasOpenTicket() {
         when(deviceMapper.selectById(1L)).thenReturn(device(DeviceStatus.AVAILABLE.name()));
