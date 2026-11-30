@@ -1,7 +1,7 @@
 <template>
   <div>
     <el-card shadow="never">
-      <el-table :data="rows" v-loading="loading" border stripe>
+      <el-table :data="rows" v-loading="loading" border stripe :row-class-name="rowClass">
         <el-table-column prop="orderNo" label="单号" width="180" />
         <el-table-column prop="deviceName" label="设备" min-width="140" />
         <el-table-column prop="assetNo" label="资产编号" width="110" />
@@ -11,12 +11,18 @@
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="dueAt" label="应归还" width="170" />
+        <el-table-column label="应归还" width="170">
+          <template #default="{ row }">
+            <span :class="{ 'due-overdue': isOverdue(row) }">{{ row.dueAt || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="120" fixed="right">
           <template #default="{ row }">
             <el-button v-if="canCancel(row)" link type="danger" @click="handleCancel(row)">撤销</el-button>
+            <span v-else-if="isOverdue(row)" class="overdue-hint">已逾期，请尽快归还</span>
           </template>
         </el-table-column>
+        <template #empty>暂无借用记录，去「设备借用」挑一台吧</template>
       </el-table>
 
       <el-pagination class="pager" background layout="total, prev, pager, next" :total="total" :page-size="size"
@@ -49,6 +55,13 @@ const statusType = s => ({
 
 const canCancel = row => ['PENDING', 'APPROVED'].includes(row.status)
 
+// 已逾期（后端已标记）或者虽然还没被定时任务标记、但应归还时间已经过了
+const isOverdue = row => row.status === 'OVERDUE'
+  || (!['RETURNED', 'CANCELLED', 'REJECTED'].includes(row.status)
+    && row.dueAt && new Date(String(row.dueAt).replace(/-/g, '/')) < new Date())
+
+const rowClass = ({ row }) => (isOverdue(row) ? 'overdue-row' : '')
+
 async function load(p = page.value) {
   page.value = p
   loading.value = true
@@ -75,5 +88,19 @@ onMounted(() => load(1))
 .pager {
   margin-top: 12px;
   justify-content: flex-end;
+}
+
+.due-overdue {
+  color: #f56c6c;
+  font-weight: 600;
+}
+
+.overdue-hint {
+  color: #f56c6c;
+  font-size: 12px;
+}
+
+:deep(.overdue-row) {
+  background-color: #fef0f0;
 }
 </style>
