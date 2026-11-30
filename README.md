@@ -39,13 +39,62 @@
 
 ## 4. 系统架构
 
-（待补：系统架构图、后端分层图、登录→鉴权时序图；素材见 `docs/数据模型.md` 与 `docs/接口清单.md`）
+### 4.1 部署结构
+
+```mermaid
+flowchart LR
+    B["浏览器"] --> V["Vue 3 + Element Plus<br/>Vite Dev Server :5173"]
+    V -->|"axios /api 代理"| S["Spring Boot :8080"]
+    S --> F["Spring Security 过滤器链<br/>JwtAuthenticationFilter"]
+    F --> C["Controller<br/>只接参 + 返回"]
+    C --> SV["Service<br/>业务规则 / 事务 / 归属校验"]
+    SV --> M["Mapper<br/>MyBatis-Plus"]
+    M --> DB[("MySQL 8<br/>lab_db 10 张表")]
+    S -.-> DOC["SpringDoc<br/>/swagger-ui.html"]
+```
+
+### 4.2 后端包结构
 
 ```
-浏览器 ──► Vue 3 (Vite dev server) ──► Spring Boot
-                                        ├── Security 过滤器链 (JWT)
-                                        ├── Controller ──► Service ──► Mapper
-                                        └── MySQL 8 (lab_db)
+com.lab
+├── common        统一返回 Result、错误码、业务异常、全局异常处理
+├── config        Security / MyBatis-Plus 分页 / OpenAPI
+├── security      JWT 签发解析、认证过滤器、当前用户、权限工具
+└── module
+    ├── auth      注册、登录、退出、当前用户
+    ├── system    用户、角色、权限管理
+    ├── device    分类、设备台账
+    ├── borrow    借用单与状态机
+    └── repair    维修工单与状态机
+```
+
+### 4.3 一次请求的完整链路（登录 → 携带 Token → 权限校验）
+
+```mermaid
+sequenceDiagram
+    participant U as 浏览器
+    participant F as JwtAuthenticationFilter
+    participant C as Controller
+    participant S as Service
+    participant D as MySQL
+
+    U->>C: POST /api/auth/login（用户名、密码）
+    C->>S: AuthService.login()
+    S->>D: 按 username 查用户
+    D-->>S: BCrypt 密文
+    S->>S: passwordEncoder.matches() 校验
+    S-->>U: JWT（sub=用户 id，tv=token_version）
+
+    U->>F: GET /api/devices + Authorization: Bearer <token>
+    F->>F: 验签、验过期
+    F->>D: 查用户，比对 token_version
+    D-->>F: 用户 + 版本号
+    F->>D: 装载角色与权限码
+    F->>C: 放入 SecurityContext 后放行
+    C->>C: @PreAuthorize("hasAuthority('device:list')")
+    C->>S: DeviceService.page()
+    S->>D: 分页查询
+    D-->>U: {code, message, data}
 ```
 
 ## 5. RBAC 设计
