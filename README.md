@@ -1,7 +1,7 @@
 # 实验室设备借用与维修管理系统
 
 > 后端期末项目 · Spring Boot 3 + Vue 3 + MySQL · 前后端分离 + RBAC 权限管理
-> 状态：开发中（骨架阶段）
+> 状态：已完成（后端 74 个用例全绿，Service 行覆盖率 68.5%）
 
 ## 1. 项目简介
 
@@ -203,7 +203,7 @@ cd backend
 mvn test
 ```
 
-当前状态：**55 个用例全部通过**，Service 层行覆盖率 **62.0%**（330 / 532 行）。
+当前状态：**74 个用例全部通过**，Service 层行覆盖率 **68.5%**（406 / 593 行），分支覆盖率 53.2%。
 
 ![覆盖率报告](docs/screenshots/05-coverage.png)
 
@@ -211,19 +211,33 @@ mvn test
 |---|---|---|
 | `AuthServiceTest` | 8 | 注册成功/重复用户名/弱密码、登录成功/密码错误/账号禁用、退出后 token_version+1、当前用户信息 |
 | `AuthControllerTest` | 3 | 登录返回 token、缺参返回 400、当前用户接口返回权限列表 |
-| `UserServiceTest` | 4 | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1 |
+| `JwtTokenProviderTest` | 5 | 签发后解析出 sub/tv、过期秒数换算、篡改签名/异密钥/已过期三种伪造均被拒 |
+| `PasswordPolicyTest` | 4 | 合法密码、空值、纯数字纯字母、长度越界、提示文案与规则一致 |
+| `PageQueryTest` | 2 | page 小于 1 归一到第 1 页、size 越界时用默认值或截断到上限 |
+| `UserServiceTest` | 7 | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1、角色 id 重复不误报、列表角色批量取回 |
 | `RoleServiceTest` | 3 | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒 |
 | `PermissionServiceTest` | 1 | 权限列表返回权限码与类型 |
-| `DeviceServiceTest` | 12 | 分页筛选、非法状态参数、资产号重复、分类不存在、借出中不可删、分类下有设备不可删 |
+| `DeviceServiceTest` | 14 | 分页筛选、size 上限截断、空页不查分类表、非法状态参数、资产号重复、分类不存在、借出中不可删、分类下有设备不可删 |
 | `CategoryServiceTest` | 6 | 新增/修改重名冲突、分类不存在、空分类可删 |
-| `BorrowServiceTest` | 8 | 设备不可借、提交后设备置借出、审批/驳回/领用、只能撤销自己的单、已归还不能再归还 |
-| `RepairServiceTest` | 10 | 设备不存在/已报废/重复报修、派单给不存在的维修员、只能完成派给自己的工单、关闭后设备回可借 |
+| `BorrowServiceTest` | 10 | 设备不可借、提交后设备置借出、审批/驳回/领用、只能撤销自己的单、已归还不能再归还、超期自动标记 |
+| `RepairServiceTest` | 11 | 设备不存在/已报废/重复报修、派单给不存在的维修员、派单给非维修员被拒、只能完成派给自己的工单、关闭后设备回可借 |
 
 覆盖率说明：本机项目路径含中文，JaCoCo 的 agent 写数据文件会失败，因此把 `backend` 复制到英文路径下执行 `mvn test` 生成报告（工具不限，任务书允许）。
 
 ## 12. 附加分申请
 
-（待补：WebSocket 通知 / Redis 缓存 / 操作审计日志）
+任务书要求之外，本项目还做了以下三块工作，理由与位置如下：
+
+**（1）借用单超期自动标记**。数据模型里画了 `BORROWED --> OVERDUE` 这条流转，但原先没有任何代码会把单子置成 `OVERDUE`，前端 `Approvals.vue` / `MyBorrows.vue` 里的「已逾期」标签永远不可达。现补上 `module/borrow/task/BorrowOverdueTask`，每小时扫一次 `due_at` 已过且仍为 `BORROWED` 的单子，走 `BorrowService.markOverdue()` 统一置为 `OVERDUE`（仍经过 `BorrowStatus.canTransferTo` 校验），`LabApplication` 加 `@EnableScheduling` 让定时任务真正生效。
+
+**（2）列表接口的工程化收口**。
+- 分页参数统一由 `com.lab.common.PageQuery` 收口：`page < 1` 归一到 1，`size` 限定在 1~100，防止 `?size=1000000` 把整张表读进内存；
+- 设备列表原先每翻一页都 `selectList(null)` 拉全部分类，改为按本页记录的 `category_id` 精确查询，空页直接短路；
+- 用户列表原先每条记录单独查一次角色（一页 10 条 = 11 条 SQL），改为批量取回，固定 2 条。
+
+**（3）补测试并修缺陷**。用例数 55 → 74，Service 行覆盖率 62.0% → 68.5%。过程中修掉四个真实缺陷：`RepairService.assign()` 不校验被指派人是否为维修员（派给学生后工单永久卡死）、`UserService.updateStatus()` 缺 `@Transactional`（禁用后旧会话可能仍然有效）、`checkRolesExist` 在角色 id 重复时误报、`UserService` 角色校验方法体与签名挤在同一行。
+
+未实现：WebSocket 实时通知、Redis 缓存、操作审计日志。
 
 ## 13. 第三方代码声明
 
@@ -232,4 +246,6 @@ mvn test
 
 ## 14. AI 使用说明与核心 prompt
 
-（待补：使用的 AI 工具、涉及模块、核心 prompt 原文与对应文件；详见 `docs/prompts.md`）
+使用的工具、涉及模块、每条核心 prompt 的原文以及 AI 输出被本人改动的地方，集中写在 [`docs/prompts.md`](docs/prompts.md)，共计 4 条 prompt，分别对应认证与 JWT、RBAC 权限校验、状态机与业务流转、前端页面与联调。
+
+概括：AI 用于生成模板代码与查资料；凡涉及业务规则、权限边界、状态机跳转的部分都经逐段调整，并配有对应单元测试。
