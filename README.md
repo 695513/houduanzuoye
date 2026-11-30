@@ -73,6 +73,12 @@
 
 > 未完成项将在每次提交后更新。
 
+界面截图：
+
+![登录](docs/screenshots/06-login.png)
+![设备台账](docs/screenshots/07-devices.png)
+![借用审批](docs/screenshots/08-approvals.png)
+
 ## 8. 接口文档
 
 启动后端后访问：<http://localhost:8080/swagger-ui.html>
@@ -148,20 +154,23 @@ cd backend
 mvn test
 ```
 
-当前状态：24 个用例全部通过。
+当前状态：**55 个用例全部通过**，Service 层行覆盖率 **62.0%**（330 / 532 行）。
 
-| 测试类 | 覆盖内容 |
-|---|---|
-| `AuthServiceTest` | 注册成功/重复用户名/弱密码、登录成功/密码错误/账号禁用、退出后 token_version+1、当前用户信息 |
-| `AuthControllerTest` | 登录返回 token、缺参返回 400、当前用户接口返回权限列表 |
-| `UserServiceTest` | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1 |
-| `RoleServiceTest` | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒 |
-| `BorrowServiceTest` | 设备不可借时拒绝、借用成功后设备置借出、只能撤销自己的单、已归还不能再归还 |
-| `RepairServiceTest` | 只能完成派给自己的工单、已关闭工单不能派单 |
+![覆盖率报告](docs/screenshots/05-coverage.png)
 
-覆盖率：用 IDEA 的 Run with Coverage 生成报告（项目路径含中文时 JaCoCo 的 agent 写文件会失败，改用 IDEA 自带覆盖率，任务书允许工具不限）。
+| 测试类 | 用例数 | 覆盖内容 |
+|---|---|---|
+| `AuthServiceTest` | 8 | 注册成功/重复用户名/弱密码、登录成功/密码错误/账号禁用、退出后 token_version+1、当前用户信息 |
+| `AuthControllerTest` | 3 | 登录返回 token、缺参返回 400、当前用户接口返回权限列表 |
+| `UserServiceTest` | 4 | 重复用户名、弱密码、不能删除自己、禁用用户时 token_version+1 |
+| `RoleServiceTest` | 3 | 内置角色不可删、角色下有用户不可删、分配不存在的权限被拒 |
+| `PermissionServiceTest` | 1 | 权限列表返回权限码与类型 |
+| `DeviceServiceTest` | 12 | 分页筛选、非法状态参数、资产号重复、分类不存在、借出中不可删、分类下有设备不可删 |
+| `CategoryServiceTest` | 6 | 新增/修改重名冲突、分类不存在、空分类可删 |
+| `BorrowServiceTest` | 8 | 设备不可借、提交后设备置借出、审批/驳回/领用、只能撤销自己的单、已归还不能再归还 |
+| `RepairServiceTest` | 10 | 设备不存在/已报废/重复报修、派单给不存在的维修员、只能完成派给自己的工单、关闭后设备回可借 |
 
-（待补：覆盖率截图 `docs/screenshots/05-coverage.png`）
+覆盖率说明：本机项目路径含中文，JaCoCo 的 agent 写数据文件会失败，因此把 `backend` 复制到英文路径下执行 `mvn test` 生成报告（工具不限，任务书允许）。
 
 ## 12. 附加分申请
 
