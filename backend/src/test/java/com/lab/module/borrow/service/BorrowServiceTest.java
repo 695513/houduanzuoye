@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -169,6 +170,70 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.giveBack(6L));
 
         assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("归还：已借出 -> 已归还，设备回到可借")
+    void giveBack_success() {
+        when(borrowOrderMapper.selectById(6L)).thenReturn(order(6L, 4L, "BORROWED"));
+
+        borrowService.giveBack(6L);
+
+        ArgumentCaptor<BorrowOrder> orderCaptor = ArgumentCaptor.forClass(BorrowOrder.class);
+        verify(borrowOrderMapper).updateById(orderCaptor.capture());
+        assertEquals("RETURNED", orderCaptor.getValue().getStatus());
+        assertNotNull(orderCaptor.getValue().getReturnAt());
+
+        ArgumentCaptor<Device> deviceCaptor = ArgumentCaptor.forClass(Device.class);
+        verify(deviceMapper).updateById(deviceCaptor.capture());
+        assertEquals(DeviceStatus.AVAILABLE.name(), deviceCaptor.getValue().getStatus());
+    }
+
+    @Test
+    @DisplayName("归还：逾期单据也可以归还（OVERDUE -> RETURNED），设备回到可借")
+    void giveBack_overdue() {
+        when(borrowOrderMapper.selectById(6L)).thenReturn(order(6L, 4L, "OVERDUE"));
+
+        borrowService.giveBack(6L);
+
+        ArgumentCaptor<BorrowOrder> orderCaptor = ArgumentCaptor.forClass(BorrowOrder.class);
+        verify(borrowOrderMapper).updateById(orderCaptor.capture());
+        assertEquals("RETURNED", orderCaptor.getValue().getStatus());
+        verify(deviceMapper).updateById(any(Device.class));
+    }
+
+    @Test
+    @DisplayName("撤销：撤销自己的待审批单后设备回到可借")
+    void cancel_ownOrder() {
+        when(borrowOrderMapper.selectById(9L)).thenReturn(order(9L, 4L, "PENDING"));
+
+        borrowService.cancel(9L);
+
+        ArgumentCaptor<BorrowOrder> orderCaptor = ArgumentCaptor.forClass(BorrowOrder.class);
+        verify(borrowOrderMapper).updateById(orderCaptor.capture());
+        assertEquals("CANCELLED", orderCaptor.getValue().getStatus());
+        verify(deviceMapper).updateById(any(Device.class));
+    }
+
+    @Test
+    @DisplayName("审批：已通过的单据不能重复审批")
+    void approve_illegalTransition() {
+        when(borrowOrderMapper.selectById(6L)).thenReturn(order(6L, 4L, "APPROVED"));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.approve(6L));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+    }
+
+    @Test
+    @DisplayName("详情：单据不存在时返回 404 语义")
+    void detail_notFound() {
+        when(borrowOrderMapper.selectById(404L)).thenReturn(null);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.detail(404L));
+
+        assertEquals(ErrorCode.NOT_FOUND, ex.getErrorCode());
     }
 
     @Test
