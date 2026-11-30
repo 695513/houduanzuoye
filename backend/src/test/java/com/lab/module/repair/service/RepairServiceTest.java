@@ -9,6 +9,7 @@ import com.lab.module.repair.dto.RepairCreateRequest;
 import com.lab.module.repair.entity.RepairTicket;
 import com.lab.module.repair.mapper.RepairTicketMapper;
 import com.lab.module.system.entity.SysUser;
+import com.lab.module.system.mapper.SysRoleMapper;
 import com.lab.module.system.mapper.SysUserMapper;
 import com.lab.security.LoginUser;
 import org.junit.jupiter.api.AfterEach;
@@ -41,6 +42,8 @@ class RepairServiceTest {
     private DeviceMapper deviceMapper;
     @Mock
     private SysUserMapper userMapper;
+    @Mock
+    private SysRoleMapper roleMapper;
 
     @InjectMocks
     private RepairService repairService;
@@ -147,10 +150,27 @@ class RepairServiceTest {
         repairer.setId(3L);
         repairer.setUsername("repairer");
         when(userMapper.selectById(3L)).thenReturn(repairer);
+        when(roleMapper.selectRoleCodesByUserId(3L)).thenReturn(List.of("REPAIRER"));
 
         repairService.assign(1L, 3L);
 
         verify(repairTicketMapper).updateById(any(RepairTicket.class));
+    }
+
+    @Test
+    @DisplayName("派单：被指派人没有维修员角色时拒绝，且不落库")
+    void assign_notRepairer() {
+        when(repairTicketMapper.selectById(1L)).thenReturn(ticket(1L, "REPORTED", null));
+        SysUser student = new SysUser();
+        student.setId(4L);
+        student.setUsername("student");
+        when(userMapper.selectById(4L)).thenReturn(student);
+        when(roleMapper.selectRoleCodesByUserId(4L)).thenReturn(List.of("STUDENT"));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> repairService.assign(1L, 4L));
+
+        assertEquals(ErrorCode.PARAM_ERROR, ex.getErrorCode());
+        verify(repairTicketMapper, never()).updateById(any(RepairTicket.class));
     }
 
     @Test

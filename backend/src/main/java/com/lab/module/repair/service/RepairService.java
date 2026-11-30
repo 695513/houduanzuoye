@@ -14,6 +14,7 @@ import com.lab.module.repair.entity.RepairStatus;
 import com.lab.module.repair.entity.RepairTicket;
 import com.lab.module.repair.mapper.RepairTicketMapper;
 import com.lab.module.system.entity.SysUser;
+import com.lab.module.system.mapper.SysRoleMapper;
 import com.lab.module.system.mapper.SysUserMapper;
 import com.lab.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -35,10 +36,13 @@ import java.util.stream.Collectors;
 public class RepairService {
 
     private static final DateTimeFormatter NO_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    /** 派单时校验被指派人必须具备的角色编码 */
+    private static final String REPAIRER_ROLE = "REPAIRER";
 
     private final RepairTicketMapper repairTicketMapper;
     private final DeviceMapper deviceMapper;
     private final SysUserMapper userMapper;
+    private final SysRoleMapper roleMapper;
 
     /** 报修：设备置为维修中，工单进入待派单 */
     @Transactional
@@ -97,6 +101,11 @@ public class RepairService {
         SysUser assignee = userMapper.selectById(assigneeId);
         if (assignee == null) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "维修员不存在");
+        }
+        // 只校验"用户存在"是不够的：把工单派给一个学生，对方既没有 repair:handle 权限，
+        // 工单也会卡在 ASSIGNED 无法推进。这里要求被指派人真的带维修员角色。
+        if (!roleMapper.selectRoleCodesByUserId(assigneeId).contains(REPAIRER_ROLE)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "该用户不是维修员，不能派单");
         }
 
         RepairTicket update = new RepairTicket();
