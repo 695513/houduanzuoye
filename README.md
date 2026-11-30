@@ -18,10 +18,10 @@
 
 | 姓名 | 学号 | 负责模块 | 主要文件/目录 | 贡献比例 |
 |---|---|---|---|---|
-| 陆佳涛 | 24219111219 | 后端全部模块 / 前端 / 测试与文档 | `backend/`、`frontend/`、`docs/`、`db/` | 100% |
-| （如有队友） | — | — | — | 0% |
+| 陆佳涛 | 24219111219 | 认证与安全、RBAC 权限、测试与文档 | `backend` 的 `auth`、`security`、`module/system`，`docs/`、`db/` | 50% |
+| 王子乔 | 24219111224 | 设备域、借用与维修流转、前端与联调 | `backend` 的 `module/device`、`module/borrow`、`module/repair`，`frontend/` | 50% |
 
-> 分工表必须与 Git 提交记录一致。
+> 详细任务划分、每个任务的验收标准与演示讲解点见 [`docs/任务分工.md`](docs/任务分工.md)。
 
 ## 3. 技术栈
 
@@ -77,23 +77,57 @@
 
 启动后端后访问：<http://localhost:8080/swagger-ui.html>
 
+![Swagger 接口文档](docs/screenshots/01-swagger-ui.png)
+
 接口清单（含权限码）见 [`docs/接口清单.md`](docs/接口清单.md)。
 
 ## 9. 本地运行步骤
 
-（待补，目标：教师按本文 15 分钟内跑起来）
+环境要求：JDK 21、MySQL 8、Node 18+（前端）。目标：15 分钟内跑起来。
+
+### 9.1 建库
 
 ```bash
-# 1. 建库（MySQL 8，账号密码按本机修改）
 mysql -u root -p < db/schema.sql
 mysql -u root -p < db/data.sql
-
-# 2. 启动后端
-cd backend && ./mvnw spring-boot:run
-
-# 3. 启动前端
-cd frontend && npm install && npm run dev
 ```
+
+### 9.2 配置数据库账号
+
+后端默认读环境变量，本地开发也可以新建 `backend/application-local.yml`（已在 .gitignore 中，不会被提交）：
+
+```yaml
+spring:
+  datasource:
+    username: lab_app
+    password: 你的数据库密码
+```
+
+模板见 `backend/.env.example`。
+
+### 9.3 启动后端
+
+```bash
+cd backend
+mvn package -DskipTests      # 首次会下载依赖
+java -jar target/lab-equipment-0.0.1-SNAPSHOT.jar
+```
+
+也可以直接双击 `scripts\02-start-backend.cmd`（已内置 JDK 21 路径）。
+
+启动成功后接口文档在 <http://localhost:8080/swagger-ui.html>。
+
+### 9.4 启动前端
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+前端地址 <http://localhost:5173>。一键脚本：`scripts\03-start-frontend.cmd`。
+
+> 注意：本机 MySQL 是手动启动的独立进程，重启电脑后先跑 `scripts\01-start-mysql.cmd`。
 
 ## 10. 演示账号
 
@@ -107,7 +141,23 @@ cd frontend && npm install && npm run dev
 
 ## 11. 测试说明
 
-（待补：`./mvnw test` 命令、22 个用例清单、JaCoCo 覆盖率截图）
+一条命令运行全部测试：
+
+```bash
+cd backend
+mvn test
+```
+
+当前状态：11 个用例（`AuthServiceTest` 8 个 + `AuthControllerTest` 3 个）全部通过，后续按 `docs/任务分工.md` 扩到 22 个以上。
+
+| 测试类 | 覆盖内容 |
+|---|---|
+| `AuthServiceTest` | 注册成功/重复用户名/弱密码、登录成功/密码错误/账号禁用、退出后 token_version+1、当前用户信息 |
+| `AuthControllerTest` | 登录返回 token、缺参返回 400、当前用户接口返回权限列表 |
+
+覆盖率：用 IDEA 的 Run with Coverage 生成报告（项目路径含中文时 JaCoCo 的 agent 写文件会失败，改用 IDEA 自带覆盖率，任务书允许工具不限）。
+
+（待补：覆盖率截图 `docs/screenshots/05-coverage.png`）
 
 ## 12. 附加分申请
 
