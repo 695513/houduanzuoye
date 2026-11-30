@@ -24,6 +24,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -64,7 +65,7 @@ class DeviceServiceTest {
         page.setRecords(List.of(device(DeviceStatus.AVAILABLE.name())));
         page.setTotal(1);
         when(deviceMapper.selectPage(any(), any())).thenReturn(page);
-        when(categoryMapper.selectList(any())).thenReturn(List.of(category()));
+        when(categoryMapper.selectBatchIds(any())).thenReturn(List.of(category()));
 
         var result = deviceService.page(1, 10, "显微", "AVAILABLE", 1L);
 
@@ -81,12 +82,26 @@ class DeviceServiceTest {
         page.setTotal(0);
         ArgumentCaptor<Page<Device>> captor = ArgumentCaptor.forClass(Page.class);
         when(deviceMapper.selectPage(captor.capture(), any())).thenReturn(page);
-        when(categoryMapper.selectList(any())).thenReturn(List.of());
 
         var result = deviceService.page(1, 1_000_000, null, null, null);
 
         assertEquals(PageQuery.MAX_SIZE, captor.getValue().getSize());
         assertEquals(PageQuery.MAX_SIZE, result.size());
+    }
+
+    @Test
+    @DisplayName("分页查询：本页没有数据时不去查分类表")
+    void page_emptyDoesNotQueryCategories() {
+        Page<Device> page = new Page<>(1, 10);
+        page.setRecords(List.of());
+        page.setTotal(0);
+        when(deviceMapper.selectPage(any(), any())).thenReturn(page);
+
+        var result = deviceService.page(1, 10, null, null, null);
+
+        assertEquals(0, result.total());
+        assertTrue(result.records().isEmpty());
+        verify(categoryMapper, never()).selectBatchIds(any());
     }
 
     @Test

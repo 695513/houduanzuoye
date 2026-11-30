@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -50,12 +51,29 @@ public class DeviceService {
         wrapper.orderByAsc(Device::getId);
 
         Page<Device> result = deviceMapper.selectPage(new Page<>(current, pageSize), wrapper);
-        Map<Long, String> categoryNames = categoryMapper.selectList(null).stream()
-                .collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a));
-        List<DeviceVO> records = result.getRecords().stream()
+        List<Device> devices = result.getRecords();
+        Map<Long, String> categoryNames = loadCategoryNames(devices);
+        List<DeviceVO> records = devices.stream()
                 .map(device -> toVO(device, categoryNames.get(device.getCategoryId())))
                 .toList();
         return PageResult.of(result.getTotal(), current, pageSize, records);
+    }
+
+    /**
+     * 只取本页真正用到的那几个分类。
+     * 原先每翻一页都 selectList(null) 把整张分类表搬进内存，分类一多就是白白多读一遍。
+     */
+    private Map<Long, String> loadCategoryNames(List<Device> devices) {
+        List<Long> categoryIds = devices.stream()
+                .map(Device::getCategoryId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (categoryIds.isEmpty()) {
+            return Map.of();
+        }
+        return categoryMapper.selectBatchIds(categoryIds).stream()
+                .collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a));
     }
 
     public DeviceVO detail(Long id) {
