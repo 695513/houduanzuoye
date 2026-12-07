@@ -1,7 +1,49 @@
 # 实验室设备借用与维修管理系统
 
+<p>
+  <img src="https://img.shields.io/badge/Spring%20Boot-3.5.8-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot" />
+  <img src="https://img.shields.io/badge/JDK-21-007396?logo=openjdk&logoColor=white" alt="JDK" />
+  <img src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/Vue-3-42B883?logo=vuedotjs&logoColor=white" alt="Vue" />
+  <img src="https://img.shields.io/badge/tests-94%20passed-brightgreen" alt="tests" />
+  <img src="https://img.shields.io/badge/service%20coverage-76.7%25-brightgreen" alt="coverage" />
+  <img src="https://img.shields.io/badge/PRs-7%20merged-blue" alt="PRs" />
+</p>
+
 > 后端期末项目 · Spring Boot 3 + Vue 3 + MySQL · 前后端分离 + RBAC 权限管理
 > 状态：已完成（后端 94 个用例全绿，Service 行覆盖率 76.7%）
+
+![设备台账](docs/screenshots/07-devices.png)
+
+## 目录
+
+- [0. 先看这六点](#0-先看这六点)
+- [1. 项目简介](#1-项目简介)
+- [2. 团队与分工表](#2-团队与分工表)
+- [3. 技术栈](#3-技术栈)
+- [4. 系统架构](#4-系统架构)
+- [5. RBAC 设计](#5-rbac-设计)
+- [6. 数据库设计](#6-数据库设计)
+- [7. 功能清单与界面](#7-功能清单与界面)
+- [8. 接口文档](#8-接口文档)
+- [9. 本地运行步骤](#9-本地运行步骤)
+- [10. 演示账号](#10-演示账号)
+- [11. 测试说明](#11-测试说明)
+- [12. 附加分申请](#12-附加分申请)
+- [13. 第三方代码声明](#13-第三方代码声明)
+- [14. AI 使用说明与核心 prompt](#14-ai-使用说明与核心-prompt)
+- [15. 已知限制](#15-已知限制)
+
+## 0. 先看这六点
+
+如果只看一分钟，这六件事是这个项目跟"能跑就行"的区别：
+
+1. **退出登录是真的退出**。JWT 负载里带 `token_version`，退出 / 禁用 / 改角色权限后版本号 +1，旧 Token 下一次请求就是 401，而不是前端删掉 localStorage 装作退出。
+2. **权限在后端拦住**。34 个接口级权限码，`@PreAuthorize("hasAuthority('borrow:approve')")` 校验；用 Postman 绕过前端直接调，照样 403。
+3. **改 id 越不了权**。学生撤销别人的借用单会被 Service 的归属校验拦下，返回 403，不是"前端藏了按钮"。
+4. **状态机有唯一出口**。借用 7 态、维修 5 态的合法跳转集中在枚举的 `canTransferTo`，非法跳转统一 400，新增状态只改一处。
+5. **异常不出堆栈**。统一返回 `{code, message, data}`；参数错误 400、未登录 401、无权限 403、接口不存在 404、方法不支持 405，兜底 500 只写日志。
+6. **测试是补出来的，不是凑数的**。94 个用例，Service 行覆盖率 76.7%，过程中修掉九个真实缺陷（见 [第 12 节](#12-附加分申请)）。
 
 ## 1. 项目简介
 
@@ -21,7 +63,7 @@
 | 陆佳涛 | 24219111219 | 认证与安全、RBAC 权限、测试与文档 | `backend` 的 `auth`、`security`、`module/system`，`docs/`、`db/` | 50% |
 | 王子乔 | 24219111224 | 设备域、借用与维修流转、前端与联调 | `backend` 的 `module/device`、`module/borrow`、`module/repair`，`frontend/` | 50% |
 
-> 详细任务划分、每个任务的验收标准与演示讲解点见 [`docs/任务分工.md`](docs/任务分工.md)。
+> 详细任务划分、每个任务的验收标准与演示讲解点见 [`docs/任务分工.md`](docs/任务分工.md)；现场演示流程见 [`docs/现场演示说明书.docx`](docs/现场演示说明书.docx)。
 
 ## 3. 技术栈
 
@@ -57,14 +99,14 @@ flowchart LR
 
 ```
 com.lab
-├── common        统一返回 Result、错误码、业务异常、全局异常处理
-├── config        Security / MyBatis-Plus 分页 / OpenAPI
+├── common        统一返回 Result、错误码、业务异常、全局异常处理、分页参数收口
+├── config        Security / MyBatis-Plus 分页 / OpenAPI / Jackson
 ├── security      JWT 签发解析、认证过滤器、当前用户、权限工具
 └── module
     ├── auth      注册、登录、退出、当前用户
     ├── system    用户、角色、权限管理
     ├── device    分类、设备台账
-    ├── borrow    借用单与状态机
+    ├── borrow    借用单与状态机（含逾期定时任务）
     └── repair    维修工单与状态机
 ```
 
@@ -99,7 +141,7 @@ sequenceDiagram
 
 ## 5. RBAC 设计
 
-4 个角色：`SUPER_ADMIN`（超级管理员）、`LAB_ADMIN`（实验室管理员）、`REPAIRER`（维修员）、`STUDENT`（学生）。
+4 个角色：`SUPER_ADMIN`（超级管理员）、`LAB_ADMIN`（实验室管理员）、`REPAIRER`（维修员）、`STUDENT`（学生），34 个接口级权限码。
 
 权限矩阵见 [`docs/权限矩阵.md`](docs/权限矩阵.md)，权限校验实现位置：
 
@@ -107,26 +149,54 @@ sequenceDiagram
 - 方法级：`@PreAuthorize("hasAuthority('borrow:approve')")`（`@EnableMethodSecurity` 开启）
 - 数据归属：`Service` 层校验 `owner_id == currentUserId`
 
+| 角色 | 能力边界 | 演示账号 |
+|---|---|---|
+| 超级管理员 | 用户、角色、权限、审计日志 | admin / Admin@123 |
+| 实验室管理员 | 设备台账、借用审批、维修派单与验收 | labadmin / Lab@123 |
+| 维修员 | 只处理派给自己的维修工单 | repairer / Rep@123 |
+| 学生 | 查设备、申请借用、报修（只能看自己的单据） | student / Stu@123 |
+
 ## 6. 数据库设计
 
-10 张表，ER 图与字段说明见 [`docs/数据模型.md`](docs/数据模型.md)；建表脚本 [`db/schema.sql`](db/schema.sql)，种子数据 [`db/data.sql`](db/data.sql)。
+10 张表：RBAC 5 张 + 业务 4 张 + 审计日志 1 张。ER 图与字段说明见 [`docs/数据模型.md`](docs/数据模型.md)；建表脚本 [`db/schema.sql`](db/schema.sql)，种子数据 [`db/data.sql`](db/data.sql)。
 
-## 7. 功能清单
+```mermaid
+erDiagram
+    SYS_USER ||--o{ SYS_USER_ROLE : "分配"
+    SYS_ROLE ||--o{ SYS_USER_ROLE : "被分配"
+    SYS_ROLE ||--o{ SYS_ROLE_PERMISSION : "包含"
+    SYS_PERMISSION ||--o{ SYS_ROLE_PERMISSION : "被授予"
+    CATEGORY ||--o{ DEVICE : "分类"
+    DEVICE ||--o{ BORROW_ORDER : "被借用"
+    SYS_USER ||--o{ BORROW_ORDER : "申请"
+    DEVICE ||--o{ REPAIR_TICKET : "报修"
+    SYS_USER ||--o{ REPAIR_TICKET : "上报/处理"
+```
+
+## 7. 功能清单与界面
 
 | 角色 | 已实现功能 |
 |---|---|
 | 学生 | 注册/登录/退出、查设备、提交借用、撤销借用、查我的借用、报修、查我的报修 |
-| 实验室管理员 | 设备与分类的增删改查、审批/驳回借用、确认归还、维修派单与验收 |
+| 实验室管理员 | 设备与分类的增删改查、审批/驳回借用、确认领用与归还、维修派单与验收 |
 | 维修员 | 查看派给自己的工单、完成维修 |
 | 超级管理员 | 用户管理（增删改查/禁用/分配角色）、角色管理（增删改查/分配权限）、审计日志 |
 
 > 未完成项将在每次提交后更新。
 
-界面截图：
+| 登录（分角色演示账号） | 设备台账（学生视角） |
+|---|---|
+| ![登录](docs/screenshots/06-login.png) | ![设备台账](docs/screenshots/07-devices.png) |
 
-![登录](docs/screenshots/06-login.png)
-![设备台账](docs/screenshots/07-devices.png)
-![借用审批](docs/screenshots/08-approvals.png)
+| 借用审批（管理员） | 维修工单（维修员） |
+|---|---|
+| ![借用审批](docs/screenshots/08-approvals.png) | ![维修工单](docs/screenshots/09-repairs.png) |
+
+| 用户管理（超管） | 角色权限（34 个权限点） |
+|---|---|
+| ![用户管理](docs/screenshots/10-users.png) | ![角色权限](docs/screenshots/11-roles.png) |
+
+> 学生访问管理员页面会被路由守卫挡到 403 页；即使手动发请求，后端同样返回 403。
 
 ## 8. 接口文档
 
@@ -134,7 +204,7 @@ sequenceDiagram
 
 ![Swagger 接口文档](docs/screenshots/01-swagger-ui.png)
 
-接口清单（含权限码）见 [`docs/接口清单.md`](docs/接口清单.md)。
+接口清单（含权限码、错误码与分页结构）见 [`docs/接口清单.md`](docs/接口清单.md)。
 
 ## 9. 本地运行步骤
 
@@ -272,4 +342,3 @@ mvn test
 3. **通知与缓存未实现**。借用审批结果、派单、逾期都只在列表页反映，没有 WebSocket / 站内信推送；权限查询直接打库，未加 Redis 缓存。数据量在本课程规模下不构成问题。
 4. **操作审计日志只做了查询接口**，写入依赖各 Service 内的显式 `log.info`，没有统一的 AOP 切面。
 5. **删除设备是硬删除**（借出中、维修中的设备禁止删除），而不是软删除标记 `SCRAPPED`；`DeviceStatus.SCRAPPED` 目前只在状态校验里作为合法值存在。
-
