@@ -17,6 +17,7 @@ public record BorrowVO(
         String rejectReason,
         LocalDateTime dueAt,
         LocalDateTime returnAt,
+        Integer renewCount,
         LocalDateTime createdAt
 ) {
 }

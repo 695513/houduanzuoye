@@ -264,4 +264,77 @@ class BorrowServiceTest {
         assertTrue(captor.getAllValues().stream()
                 .allMatch(o -> "OVERDUE".equals(o.getStatus())));
     }
+
+    // ------------------------------------------------------------------
+    // 续借
+    // ------------------------------------------------------------------
+
+    private BorrowOrder borrowedOrder(Long id, Long userId, int renewCount, LocalDateTime dueAt) {
+        BorrowOrder order = order(id, userId, "BORROWED");
+        order.setRenewCount(renewCount);
+        order.setDueAt(dueAt);
+        return order;
+    }
+
+    @Test
+    @DisplayName("续借：已借出且未逾期时顺延 7 天，续借次数 +1")
+    void renew_success() {
+        LocalDateTime dueAt = LocalDateTime.now().plusDays(3);
+        when(borrowOrderMapper.selectById(20L)).thenReturn(borrowedOrder(20L, 4L, 0, dueAt));
+
+        borrowService.renew(20L);
+
+        ArgumentCaptor<BorrowOrder> captor = ArgumentCaptor.forClass(BorrowOrder.class);
+        verify(borrowOrderMapper).updateById(captor.capture());
+        BorrowOrder update = captor.getValue();
+        assertEquals(1, update.getRenewCount());
+        assertEquals(dueAt.plusDays(7), update.getDueAt());
+    }
+
+    @Test
+    @DisplayName("续借：只能续借自己的借用单")
+    void renew_othersOrder() {
+        when(borrowOrderMapper.selectById(21L))
+                .thenReturn(borrowedOrder(21L, 5L, 0, LocalDateTime.now().plusDays(3)));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(21L));
+
+        assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
+        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+    }
+
+    @Test
+    @DisplayName("续借：非已借出状态不能续借")
+    void renew_notBorrowed() {
+        when(borrowOrderMapper.selectById(22L)).thenReturn(order(22L, 4L, "PENDING"));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(22L));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+    }
+
+    @Test
+    @DisplayName("续借：已过应归还时间的单据不能续借")
+    void renew_overdue() {
+        when(borrowOrderMapper.selectById(23L))
+                .thenReturn(borrowedOrder(23L, 4L, 0, LocalDateTime.now().minusHours(2)));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(23L));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+    }
+
+    @Test
+    @DisplayName("续借：用满 2 次后不能再续借")
+    void renew_maxTimes() {
+        when(borrowOrderMapper.selectById(24L))
+                .thenReturn(borrowedOrder(24L, 4L, 2, LocalDateTime.now().plusDays(1)));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(24L));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+    }
 }

@@ -158,6 +158,7 @@ CREATE TABLE borrow_order (
     reject_reason VARCHAR(200) DEFAULT NULL            COMMENT '驳回原因',
     due_at        DATETIME     DEFAULT NULL            COMMENT '应归还时间',
     return_at     DATETIME     DEFAULT NULL            COMMENT '实际归还时间',
+    renew_count   TINYINT      NOT NULL DEFAULT 0      COMMENT '已续借次数，最多 2 次',
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

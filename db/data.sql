@@ -35,6 +35,7 @@ INSERT INTO sys_permission (id, perm_code, perm_name, perm_type, sort_order) VAL
 (13, 'borrow:reject',    '驳回借用',     'API', 34),
 (14, 'borrow:return',    '确认归还',     'API', 35),
 (15, 'borrow:cancel',    '撤销借用',     'API', 36),
+(35, 'borrow:renew',     '借用续借',     'API', 37),
 (16, 'repair:create',    '提交报修',     'API', 40),
 (17, 'repair:mine',      '查看我的报修', 'API', 41),
 (18, 'repair:list',      '查看全部工单', 'API', 42),
@@ -64,7 +65,7 @@ SELECT 1, id FROM sys_permission;                      -- 超管：全部
 INSERT INTO sys_role_permission (role_id, perm_id) VALUES
 (2, 1), (2, 2), (2, 3), (2, 4),                        -- 设备
 (2, 5), (2, 6), (2, 7), (2, 8),                        -- 分类
-(2, 11), (2, 12), (2, 13), (2, 14),                    -- 借用：查看全部/审批/驳回/归还
+(2, 11), (2, 12), (2, 13), (2, 14), (2, 35),           -- 借用：查看全部/审批/驳回/归还/续借
 (2, 18), (2, 19), (2, 21),                              -- 维修：查看/派单/验收
 (2, 34);                                                -- 审计日志
 
@@ -75,7 +76,7 @@ INSERT INTO sys_role_permission (role_id, perm_id) VALUES
 
 INSERT INTO sys_role_permission (role_id, perm_id) VALUES
 (4, 1), (4, 5),                                         -- 设备、分类：看
-(4, 9), (4, 10), (4, 15),                               -- 借用：提交/我的/撤销
+(4, 9), (4, 10), (4, 15), (4, 35),                      -- 借用：提交/我的/撤销/续借
 (4, 16), (4, 17);                                       -- 报修：提交/我的
 
 -- -------------------------------------------------------------

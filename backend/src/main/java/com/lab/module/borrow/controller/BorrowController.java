@@ -92,6 +92,13 @@ public class BorrowController {
         return Result.ok();
     }
 
+    @Operation(summary = "续借（已借出且未逾期，最多 2 次，每次顺延 7 天）")
+    @PreAuthorize("hasAuthority('borrow:renew')")
+    @PutMapping("/{id}/renew")
+    public Result<BorrowVO> renew(@PathVariable Long id) {
+        return Result.ok(borrowService.renew(id));
+    }
+
     @Operation(summary = "手动触发逾期标记（定时任务的兜底入口，返回本次标记条数）")
     @PreAuthorize("hasAuthority('borrow:list')")
     @PostMapping("/overdue/mark")
