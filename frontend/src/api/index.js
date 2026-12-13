@@ -43,5 +43,6 @@ export const systemApi = {
   assignRoles: (id, ids) => http.put(`/users/${id}/roles`, { ids }),
   roles: () => http.get('/roles'),
   permissions: () => http.get('/permissions'),
-  assignPermissions: (id, ids) => http.put(`/roles/${id}/permissions`, { ids })
+  assignPermissions: (id, ids) => http.put(`/roles/${id}/permissions`, { ids }),
+  logs: params => http.get('/logs', { params })
 }

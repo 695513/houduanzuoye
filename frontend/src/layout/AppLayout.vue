@@ -58,7 +58,8 @@ const menus = [
   { path: '/repairs', title: '维修工单', perm: 'repair:list', desc: '派单、维修与验收' },
   { path: '/my-repairs', title: '我的报修', perm: 'repair:mine', desc: '上报故障与处理进度' },
   { path: '/users', title: '用户管理', perm: 'user:list', desc: '账号状态与角色分配' },
-  { path: '/roles', title: '角色权限', perm: 'role:list', desc: '角色 × 权限矩阵配置' }
+  { path: '/roles', title: '角色权限', perm: 'role:list', desc: '角色 × 权限矩阵配置' },
+  { path: '/logs', title: '操作日志', perm: 'log:list', desc: '谁在什么时候做了什么' }
 ]
 
 const visibleMenus = computed(() => menus.filter(m => userStore.has(m.perm)))

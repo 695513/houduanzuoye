@@ -2,6 +2,7 @@ package com.lab.module.system.controller;
 
 import com.lab.common.PageResult;
 import com.lab.common.Result;
+import com.lab.common.audit.AuditLog;
 import com.lab.module.system.dto.IdsRequest;
 import com.lab.module.system.dto.StatusRequest;
 import com.lab.module.system.dto.UserCreateRequest;
@@ -58,6 +59,7 @@ public class UserController {
 
     @Operation(summary = "新增用户")
     @PreAuthorize("hasAuthority('user:create')")
+    @AuditLog(action = "USER_CREATE", targetType = "USER", detail = "新增用户")
     @PostMapping
     public Result<Long> create(@Valid @RequestBody UserCreateRequest request) {
         return Result.ok(userService.create(request));
@@ -65,6 +67,7 @@ public class UserController {
 
     @Operation(summary = "修改用户基本信息")
     @PreAuthorize("hasAuthority('user:update')")
+    @AuditLog(action = "USER_UPDATE", targetType = "USER", detail = "修改用户信息")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request) {
         userService.update(id, request);
@@ -73,6 +76,7 @@ public class UserController {
 
     @Operation(summary = "删除用户")
     @PreAuthorize("hasAuthority('user:delete')")
+    @AuditLog(action = "USER_DELETE", targetType = "USER", detail = "删除用户")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         userService.delete(id);
@@ -81,6 +85,7 @@ public class UserController {
 
     @Operation(summary = "禁用/启用用户（禁用会让该用户立即掉线）")
     @PreAuthorize("hasAuthority('user:status')")
+    @AuditLog(action = "USER_STATUS", targetType = "USER", detail = "禁用/启用用户")
     @PatchMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest request) {
         userService.updateStatus(id, request.status());
@@ -89,6 +94,7 @@ public class UserController {
 
     @Operation(summary = "分配角色（覆盖式）")
     @PreAuthorize("hasAuthority('user:assign-role')")
+    @AuditLog(action = "USER_ASSIGN_ROLE", targetType = "USER", detail = "调整用户角色")
     @PutMapping("/{id}/roles")
     public Result<Void> assignRoles(@PathVariable Long id, @Valid @RequestBody IdsRequest request) {
         userService.assignRoles(id, request.ids());
