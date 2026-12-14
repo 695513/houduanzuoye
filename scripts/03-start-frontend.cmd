@@ -15,6 +15,20 @@ if not exist "package.json" (
     exit /b 1
 )
 
+REM If 5173 is already taken, Vite silently moves to 5174 and the
+REM auto-open helper (which waits for 5173) would open the OLD page.
+netstat -ano | findstr ":5173" | findstr "LISTENING" >nul 2>&1
+if errorlevel 1 goto PORT_FREE
+
+echo.
+echo [WARN] Port 5173 is already in use - another frontend window is probably still open.
+echo        If you continue, Vite will use 5174 and the browser will NOT open automatically.
+echo        Recommended: close the old frontend window, then run this script again.
+echo.
+choice /c YN /n /m "Continue anyway? [Y/N] "
+if errorlevel 2 exit /b 1
+
+:PORT_FREE
 if not exist "node_modules" (
     echo First run - installing dependencies, this takes a few minutes ...
     call "%NODE_DIR%\npm.cmd" install
