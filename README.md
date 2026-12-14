@@ -63,7 +63,7 @@
 | 陆佳涛 | 24219111219 | 认证与安全、RBAC 权限、测试与文档 | `backend` 的 `auth`、`security`、`module/system`，`docs/`、`db/` | 50% |
 | 王子乔 | 24219111224 | 设备域、借用与维修流转、前端与联调 | `backend` 的 `module/device`、`module/borrow`、`module/repair`，`frontend/` | 50% |
 
-> 详细任务划分、每个任务的验收标准与演示讲解点见 [`docs/任务分工.md`](docs/任务分工.md)；现场演示流程见 [`docs/现场演示说明书.docx`](docs/现场演示说明书.docx)。
+> 详细任务划分、每个任务的验收标准与演示讲解点见 [`docs/任务分工.md`](docs/任务分工.md)；现场演示流程见 [`docs/现场演示说明书.docx`](docs/现场演示说明书.docx)；**从启动到逐幕操作的手把手教程**见 [`docs/演示教程.md`](docs/演示教程.md)（同目录另有 `.docx` / `.pdf` 打印版）。
 
 ## 3. 技术栈
 
