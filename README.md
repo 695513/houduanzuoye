@@ -213,24 +213,44 @@ erDiagram
 ### 9.1 建库
 
 ```bash
-mysql -u root -p < db/schema.sql
-mysql -u root -p < db/data.sql
+mysql -u root -p < db/schema.sql    # 建库 lab_db + 10 张表（可重复执行）
+mysql -u root -p < db/data.sql      # 种子数据：4 角色 / 36 权限 / 5 账号 / 6 设备
 ```
 
-### 9.2 配置数据库账号
+### 9.2 创建数据库账号
 
-后端默认读环境变量，本地开发也可以新建 `backend/application-local.yml`（已在 .gitignore 中，不会被提交）：
+`schema.sql` 只建表不建账号（避免密码进仓库），用 root 执行一次：
 
-```yaml
-spring:
-  datasource:
-    username: lab_app
-    password: 你的数据库密码
+```bash
+mysql -u root -p < db/create-app-user.sql   # 默认密码 ChangeMe_123456，请自行修改
 ```
 
-模板见 `backend/.env.example`。
+### 9.3 配置数据库密码
 
-### 9.3 启动后端
+后端从 `application-local.yml` 或环境变量读连接信息。两种方式任选：
+
+**方式一：配置文件（推荐）**
+
+```bash
+cd backend
+copy application-local.example.yml application-local.yml   # Windows
+# cp application-local.example.yml application-local.yml   # macOS / Linux
+```
+
+然后编辑 `application-local.yml`，把 `password` 改成上一步设置的密码。
+该文件已在 `.gitignore` 中，不会被提交。
+
+**方式二：环境变量**
+
+```bash
+set DB_USERNAME=lab_app
+set DB_PASSWORD=ChangeMe_123456
+```
+
+模板见 `backend/.env.example` 与 `backend/application-local.example.yml`。
+
+
+### 9.4 启动后端
 
 ```bash
 cd backend
@@ -242,7 +262,7 @@ java -jar target/lab-equipment-0.0.1-SNAPSHOT.jar
 
 启动成功后接口文档在 <http://localhost:8080/swagger-ui.html>。
 
-### 9.4 启动前端
+### 9.5 启动前端
 
 ```bash
 cd frontend
@@ -253,6 +273,10 @@ npm run dev
 前端地址 <http://localhost:5173>。一键脚本：`scripts\03-start-frontend.cmd`。
 
 > 注意：本机 MySQL 是手动启动的独立进程，重启电脑后先跑 `scripts\01-start-mysql.cmd`。
+
+> ⚠️ 换电脑时：`scripts\01~03` 里的 JDK 21、Node、MySQL 安装目录都是**按开发机写死的绝对路径**，
+> 先改这三处再双击，否则会报"找不到 java / npm / MySQL"。
+> 只想跑起来看效果的话，也可以完全不用脚本：`mvn spring-boot:run` + `npm run dev`。
 
 ## 10. 演示账号
 
