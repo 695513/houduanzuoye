@@ -36,9 +36,10 @@ if not exist "node_modules" (
 
 REM Background helper: wait until 5173 is listening, then open the default browser
 start "" /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden ^
-  -File "%~dp0open-browser.ps1" -Url http://localhost:5173/ -Port 5173
+  -File "%~dp0open-browser.ps1" -Url "http://localhost:5173/?from=start" -Port 5173
 
 echo Starting frontend, wait for "Local: http://localhost:5173/" ...
 echo The browser will open automatically when it is ready.
 call "%NODE_DIR%\npm.cmd" run dev
 pause
+
