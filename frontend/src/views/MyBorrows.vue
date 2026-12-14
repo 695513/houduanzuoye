@@ -11,15 +11,18 @@
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="应归还" width="170">
+        <el-table-column label="应归还" width="190">
           <template #default="{ row }">
             <span :class="{ 'due-overdue': isOverdue(row) }">{{ row.dueAt || '-' }}</span>
+            <el-tag v-if="row.renewCount > 0" size="small" type="info" class="renew-tag">
+              已续借 {{ row.renewCount }} 次
+            </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="230" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="canApplyReturn(row)" link type="primary"
-              @click="handleApplyReturn(row)">申请归还</el-button>
+            <el-button v-if="canRenew(row)" link type="primary" @click="handleRenew(row)">续借</el-button>
+            <el-button v-if="canApplyReturn(row)" link type="warning" @click="handleApplyReturn(row)">申请归还</el-button>
             <el-button v-if="canCancel(row)" link type="danger" @click="handleCancel(row)">撤销</el-button>
             <span v-if="row.status === 'RETURNING'" class="returning-hint">待管理员验收</span>
             <span v-else-if="isOverdue(row)" class="overdue-hint">已逾期，请尽快归还</span>
@@ -61,6 +64,10 @@ const canCancel = row => ['PENDING', 'APPROVED'].includes(row.status)
 // 借出中与逾期都能由学生自己发起归还，提交后进入"待验收"
 const canApplyReturn = row => ['BORROWED', 'OVERDUE'].includes(row.status)
 
+// 已借出、未逾期、且没有用满续借次数时才能续借
+const MAX_RENEW = 2
+const canRenew = row => row.status === 'BORROWED' && (row.renewCount || 0) < MAX_RENEW && !isOverdue(row)
+
 // 后端统一输出 yyyy-MM-dd HH:mm:ss；把 '-' 换成 '/' 是为了 Safari 等浏览器能解析
 const parseTime = value => {
   if (!value) return null
@@ -98,6 +105,14 @@ async function handleCancel(row) {
   load()
 }
 
+async function handleRenew(row) {
+  const left = MAX_RENEW - (row.renewCount || 0)
+  if (!(await confirmAction(`确定续借单号 ${row.orderNo} 吗？续借后应归还时间顺延 7 天，本单还可续借 ${left} 次。`))) return
+  const updated = await borrowApi.renew(row.id)
+  ElMessage.success(`续借成功，新的应归还时间：${updated.dueAt}`)
+  load()
+}
+
 // 学生主动发起归还：提交后设备使用权结束，但要等管理员验收才算真正归还
 async function handleApplyReturn(row) {
   const ok = await confirmAction(
@@ -131,6 +146,10 @@ onMounted(() => load(1))
 .returning-hint {
   color: #409eff;
   font-size: 12px;
+}
+
+.renew-tag {
+  margin-left: 8px;
 }
 
 :deep(.overdue-row) {

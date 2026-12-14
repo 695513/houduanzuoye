@@ -38,6 +38,11 @@ public class BorrowService {
 
     private static final DateTimeFormatter NO_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+    /** 单次续借顺延天数 */
+    private static final int RENEW_DAYS = 7;
+    /** 每张单据最多续借次数 */
+    private static final int MAX_RENEW_TIMES = 2;
+
     private final BorrowOrderMapper borrowOrderMapper;
     private final DeviceMapper deviceMapper;
     private final SysUserMapper userMapper;
@@ -205,6 +210,45 @@ public class BorrowService {
     }
 
     /**
+     * 续借：已借出且尚未逾期的单据可以顺延应归还时间。
+     * 只允许本人操作，每张单最多续借 {@value #MAX_RENEW_TIMES} 次，每次顺延 {@value #RENEW_DAYS} 天。
+     * 逾期单不允许续借，必须先归还；状态机因此保持不变（仍是 BORROWED）。
+     */
+    @Transactional
+    public BorrowVO renew(Long id) {
+        BorrowOrder order = requireOrder(id);
+        if (!Objects.equals(order.getUserId(), SecurityUtils.currentUserId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "只能续借自己的借用单");
+        }
+        if (!BorrowStatus.BORROWED.name().equals(order.getStatus())) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR,
+                    "当前状态为 " + order.getStatus() + "，只有已借出的单据可以续借");
+        }
+        if (order.getDueAt() == null) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "借用单缺少应归还时间，无法续借");
+        }
+        if (order.getDueAt().isBefore(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "单据已逾期，不能续借，请先归还");
+        }
+
+        int renewCount = order.getRenewCount() == null ? 0 : order.getRenewCount();
+        if (renewCount >= MAX_RENEW_TIMES) {
+            throw new BusinessException(ErrorCode.BUSINESS_ERROR, "每张借用单最多续借 " + MAX_RENEW_TIMES + " 次");
+        }
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setRenewCount(renewCount + 1);
+        update.setDueAt(order.getDueAt().plusDays(RENEW_DAYS));
+        borrowOrderMapper.updateById(update);
+
+        order.setRenewCount(update.getRenewCount());
+        order.setDueAt(update.getDueAt());
+        log.info("续借借用单 {} 第 {} 次，应归还时间顺延至 {}", order.getOrderNo(), renewCount + 1, update.getDueAt());
+        return toVO(order);
+    }
+
+    /**
      * 逾期标记：把已借出且超过应归还时间的单据改成 OVERDUE。
      * 由 BorrowOverdueTask 定时调用，也可以手动触发（便于联调和补数据）。
      *
@@ -306,7 +350,8 @@ public class BorrowService {
                 device == null ? null : device.getAssetNo(),
                 order.getUserId(), user == null ? null : user.getRealName(),
                 order.getPurpose(), order.getStatus(), order.getApproveBy(), order.getApproveAt(),
-                order.getRejectReason(), order.getDueAt(), order.getReturnAt(), order.getCreatedAt());
+                order.getRejectReason(), order.getDueAt(), order.getReturnAt(), order.getRenewCount(),
+                order.getCreatedAt());
     }
 
     private Map<Long, Device> loadDevices(List<BorrowOrder> orders) {

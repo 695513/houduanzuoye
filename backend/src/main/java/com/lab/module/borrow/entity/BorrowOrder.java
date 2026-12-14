@@ -23,6 +23,7 @@ public class BorrowOrder {
     private String rejectReason;
     private LocalDateTime dueAt;
     private LocalDateTime returnAt;
+    private Integer renewCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

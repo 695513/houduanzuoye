@@ -2,6 +2,7 @@ package com.lab.module.repair.controller;
 
 import com.lab.common.PageResult;
 import com.lab.common.Result;
+import com.lab.common.audit.AuditLog;
 import com.lab.module.repair.dto.AssignRequest;
 import com.lab.module.repair.dto.CompleteRequest;
 import com.lab.module.repair.dto.RepairCreateRequest;
@@ -31,6 +32,7 @@ public class RepairController {
 
     @Operation(summary = "提交报修")
     @PreAuthorize("hasAuthority('repair:create')")
+    @AuditLog(action = "REPAIR_CREATE", targetType = "REPAIR_TICKET", detail = "提交维修工单")
     @PostMapping
     public Result<Long> create(@Valid @RequestBody RepairCreateRequest request) {
         return Result.ok(repairService.create(request));
@@ -56,6 +58,7 @@ public class RepairController {
 
     @Operation(summary = "派单")
     @PreAuthorize("hasAuthority('repair:assign')")
+    @AuditLog(action = "REPAIR_ASSIGN", targetType = "REPAIR_TICKET", detail = "维修派单")
     @PutMapping("/{id}/assign")
     public Result<Void> assign(@PathVariable Long id, @Valid @RequestBody AssignRequest request) {
         repairService.assign(id, request.assigneeId());
@@ -64,6 +67,7 @@ public class RepairController {
 
     @Operation(summary = "完成维修（只有被派单的维修员能操作）")
     @PreAuthorize("hasAuthority('repair:complete')")
+    @AuditLog(action = "REPAIR_COMPLETE", targetType = "REPAIR_TICKET", detail = "完成维修")
     @PutMapping("/{id}/complete")
     public Result<Void> complete(@PathVariable Long id, @Valid @RequestBody CompleteRequest request) {
         repairService.complete(id, request.repairResult());
@@ -72,6 +76,7 @@ public class RepairController {
 
     @Operation(summary = "验收关闭")
     @PreAuthorize("hasAuthority('repair:close')")
+    @AuditLog(action = "REPAIR_CLOSE", targetType = "REPAIR_TICKET", detail = "验收关闭工单")
     @PutMapping("/{id}/close")
     public Result<Void> close(@PathVariable Long id) {
         repairService.close(id);

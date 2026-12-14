@@ -5,13 +5,13 @@
   <img src="https://img.shields.io/badge/JDK-21-007396?logo=openjdk&logoColor=white" alt="JDK" />
   <img src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white" alt="MySQL" />
   <img src="https://img.shields.io/badge/Vue-3-42B883?logo=vuedotjs&logoColor=white" alt="Vue" />
-  <img src="https://img.shields.io/badge/tests-94%20passed-brightgreen" alt="tests" />
-  <img src="https://img.shields.io/badge/service%20coverage-76.7%25-brightgreen" alt="coverage" />
+  <img src="https://img.shields.io/badge/tests-104%20passed-brightgreen" alt="tests" />
+  <img src="https://img.shields.io/badge/service%20coverage-79.4%25-brightgreen" alt="coverage" />
   <img src="https://img.shields.io/badge/PRs-7%20merged-blue" alt="PRs" />
 </p>
 
 > 后端期末项目 · Spring Boot 3 + Vue 3 + MySQL · 前后端分离 + RBAC 权限管理
-> 状态：已完成（后端 94 个用例全绿，Service 行覆盖率 76.7%）
+> 状态：已完成（后端 104 个用例全绿，Service 行覆盖率 79.4%）
 
 ![设备台账](docs/screenshots/07-devices.png)
 
@@ -39,11 +39,11 @@
 如果只看一分钟，这六件事是这个项目跟"能跑就行"的区别：
 
 1. **退出登录是真的退出**。JWT 负载里带 `token_version`，退出 / 禁用 / 改角色权限后版本号 +1，旧 Token 下一次请求就是 401，而不是前端删掉 localStorage 装作退出。
-2. **权限在后端拦住**。34 个接口级权限码，`@PreAuthorize("hasAuthority('borrow:approve')")` 校验；用 Postman 绕过前端直接调，照样 403。
+2. **权限在后端拦住**。36 个接口级权限码，`@PreAuthorize("hasAuthority('borrow:approve')")` 校验；用 Postman 绕过前端直接调，照样 403。
 3. **改 id 越不了权**。学生撤销别人的借用单会被 Service 的归属校验拦下，返回 403，不是"前端藏了按钮"。
 4. **状态机有唯一出口**。借用 8 态、维修 5 态的合法跳转集中在枚举的 `canTransferTo`，非法跳转统一 400，新增状态只改一处。
 5. **异常不出堆栈**。统一返回 `{code, message, data}`；参数错误 400、未登录 401、无权限 403、接口不存在 404、方法不支持 405，兜底 500 只写日志。
-6. **测试是补出来的，不是凑数的**。94 个用例，Service 行覆盖率 76.7%，过程中修掉九个真实缺陷（见 [第 12 节](#12-附加分申请)）。
+6. **测试是补出来的，不是凑数的**。104 个用例，Service 行覆盖率 79.4%，过程中修掉十个真实缺陷（见 [第 12 节](#12-附加分申请)）。
 
 ## 1. 项目简介
 
@@ -141,7 +141,7 @@ sequenceDiagram
 
 ## 5. RBAC 设计
 
-4 个角色：`SUPER_ADMIN`（超级管理员）、`LAB_ADMIN`（实验室管理员）、`REPAIRER`（维修员）、`STUDENT`（学生），35 个接口级权限码。
+4 个角色：`SUPER_ADMIN`（超级管理员）、`LAB_ADMIN`（实验室管理员）、`REPAIRER`（维修员）、`STUDENT`（学生），36 个接口级权限码。
 
 权限矩阵见 [`docs/权限矩阵.md`](docs/权限矩阵.md)，权限校验实现位置：
 
@@ -177,10 +177,10 @@ erDiagram
 
 | 角色 | 已实现功能 |
 |---|---|
-| 学生 | 注册/登录/退出、查设备、提交借用、撤销借用、查我的借用、报修、查我的报修 |
+| 学生 | 注册/登录/退出、查设备、提交借用、撤销借用、续借、查我的借用、报修、查我的报修 |
 | 实验室管理员 | 设备与分类的增删改查、审批/驳回借用、确认领用与归还、维修派单与验收 |
 | 维修员 | 查看派给自己的工单、完成维修 |
-| 超级管理员 | 用户管理（增删改查/禁用/分配角色）、角色管理（增删改查/分配权限）、审计日志 |
+| 超级管理员 | 用户管理（增删改查/禁用/分配角色）、角色管理（增删改查/分配权限）、操作日志 |
 
 > 未完成项将在每次提交后更新。
 
@@ -192,7 +192,7 @@ erDiagram
 |---|---|
 | ![借用审批](docs/screenshots/08-approvals.png) | ![维修工单](docs/screenshots/09-repairs.png) |
 
-| 用户管理（超管） | 角色权限（35 个权限点） |
+| 用户管理（超管） | 角色权限（36 个权限点） |
 |---|---|
 | ![用户管理](docs/screenshots/10-users.png) | ![角色权限](docs/screenshots/11-roles.png) |
 
@@ -273,7 +273,7 @@ cd backend
 mvn test
 ```
 
-当前状态：**94 个用例全部通过**，Service 层行覆盖率 **76.7%**（476 / 621 行），分支覆盖率 **58.7%**，全项目行覆盖率 64.9%（598 / 922 行）。
+当前状态：**104 个用例全部通过**，Service 层行覆盖率 **79.4%**（544 / 685 行），分支覆盖率 **61.5%**，全项目行覆盖率 66.3%（668 / 1008 行）。
 
 ![覆盖率报告](docs/screenshots/05-coverage.png)
 
@@ -290,8 +290,9 @@ mvn test
 | `PermissionServiceTest` | 1 | 权限列表返回权限码与类型 |
 | `DeviceServiceTest` | 14 | 分页筛选、size 上限截断、空页不查分类表、非法状态参数、资产号重复、分类不存在、借出中不可删、分类下有设备不可删 |
 | `CategoryServiceTest` | 6 | 新增/修改重名冲突、分类不存在、空分类可删 |
-| `BorrowServiceTest` | 15 | 设备不可借、提交后设备置借出、审批/驳回/领用、只能撤销自己的单、已归还不能再归还、已归还/已审批重复操作被拒、单据不存在返回 404、归还后设备回可借（含逾期单归还）、超期自动标记 |
+| `BorrowServiceTest` | 20 | 设备不可借、提交后设备置借出、审批/驳回/领用、只能撤销自己的单、已归还不能再归还、已归还/已审批重复操作被拒、单据不存在返回 404、归还后设备回可借（含逾期单归还）、超期自动标记、续借顺延应还日期、续借次数上限与非借出状态拒绝 |
 | `RepairServiceTest` | 12 | 设备不存在/已报废/已借出/重复报修、派单给不存在的维修员、派单给非维修员被拒、只能完成派给自己的工单、关闭后设备回可借 |
+| `OperationLogServiceTest` | 5 | 写入字段与 IP 取值、`X-Forwarded-For` 取首个地址、匿名请求跳过、分页参数收口与 VO 映射、筛选条件空值 |
 
 覆盖率说明：本机项目路径含中文，JaCoCo 的 agent 写数据文件会失败，因此把 `backend` 复制到英文路径下执行 `mvn test` 生成报告（工具不限，任务书允许）。
 
@@ -306,7 +307,7 @@ mvn test
 - 设备列表原先每翻一页都 `selectList(null)` 拉全部分类，改为按本页记录的 `category_id` 精确查询，空页直接短路；
 - 用户列表原先每条记录单独查一次角色（一页 10 条 = 11 条 SQL），改为批量取回，固定 2 条。
 
-**（3）补测试并修缺陷**。用例数 55 → 94，Service 行覆盖率 62.0% → 76.7%，分支覆盖率 53.2% → 58.7%。过程中修掉九个真实缺陷：
+**（3）补测试并修缺陷**。用例数 55 → 104，Service 行覆盖率 62.0% → 79.4%，分支覆盖率 53.2% → 61.5%。过程中修掉十个真实缺陷：
 
 1. `RepairService.assign()` 不校验被指派人是否为维修员——派给普通学生后对方没有 `repair:complete` 权限，工单会永久卡在 ASSIGNED；
 2. `UserService.updateStatus()` 缺 `@Transactional`——「改状态 + 递增 token_version」两次写库不在同一事务里，禁用可能不生效；
@@ -317,10 +318,15 @@ mvn test
 7. `UserService.delete()` / `updateStatus()` 允许把系统里最后一个可登录的超级管理员删掉或禁用，之后再也无人能管理系统；
 8. `spring.jackson.date-format` 只对 `java.util.Date` 生效，时间字段实际被序列化成 `2026-11-27T22:59:41`（带 `T`、可能带纳秒），前端直接展示难看、用 `new Date()` 解析在部分浏览器里还是 `Invalid Date`——补 `config/JacksonConfig` 显式注册 `LocalDateTime`/`LocalDate` 序列化器；
 9. 请求体不是合法 JSON（或字段类型写错）时落到兜底分支回 500 并打整段堆栈，改为 400 `1001` 并给出可读提示。
+10. 单据被自动标记为 `OVERDUE` 之后，`Approvals.vue` 仍只对 `BORROWED` 渲染「归还」按钮——后端状态机允许 `OVERDUE → RETURNED`，界面上却没法点，逾期单只能等后台改库，改为 `BORROWED / OVERDUE` 都显示归还按钮。
 
 前端另修两处体验缺陷：`ElMessageBox` 未接住取消操作导致控制台出现 `Uncaught (in promise) cancel`；401 拦截后跳登录页丢掉了来源地址（登录页早已实现 `redirect` 参数却没人用）。
 
-未实现：WebSocket 实时通知、Redis 缓存、操作审计日志。
+**（4）借用续借**。数据模型里本来没有续借，现补上 `PUT /api/borrows/{id}/renew` 与 `borrow:renew` 权限：只有本人 `BORROWED` 且未超上限（2 次）的单子能续，应还日期以原 `due_at` 为基准顺延一个借期；次数用尽后前端不再渲染按钮，列表展示「已续借 N 次」。
+
+**（5）操作日志 AOP 审计**。`common/audit/AuditLog` 注解 + `module/system/audit/AuditAspect` 切面，挂在 26 个写接口上统一收集「谁 / 何时 / 对哪个对象 / 做了什么 / 从哪个 IP」，异步写 `operation_log`（不阻塞业务事务，写失败只打 warn）；新增 `GET /api/logs` 分页查询与前端「操作日志」页（动作码、操作人、时间范围筛选）。
+
+未实现：WebSocket 实时通知、Redis 缓存。
 
 ## 13. 第三方代码声明
 
@@ -340,5 +346,5 @@ mvn test
 1. **逾期判定精度为一小时**。`BorrowOverdueTask` 按整点执行，单据过期后最长要等一小时才会被置为 `OVERDUE`。前端 `MyBorrows.vue` 的 `isOverdue()` 会同时判断「已标记 OVERDUE」和「`due_at` 已过但还没标记」，所以学生端不会出现提示空窗；但接口返回的 `status` 字段仍会滞后。演示时可用 `POST /api/borrows/overdue/mark`（或前端审批中心的「标记逾期」按钮）立即触发一次。
 2. **前端只能跑 `npm run dev`，`npm run build` 在部分 Windows 机器上失败**。表现为 `[vite:esbuild-transpile] remove ...\esbuild-xxxx: Access is denied`，原因是 esbuild 的原生子进程无法删除自己的临时文件，属运行环境权限问题而非代码问题（同一份代码在 `dev` 模式下可正常编译运行全部页面）。如遇此报错，把项目放到纯英文路径、或给当前用户对 `%TEMP%` 的完全控制权限后重试。
 3. **通知与缓存未实现**。借用审批结果、派单、逾期都只在列表页反映，没有 WebSocket / 站内信推送；权限查询直接打库，未加 Redis 缓存。数据量在本课程规模下不构成问题。
-4. **操作审计日志只做了查询接口**，写入依赖各 Service 内的显式 `log.info`，没有统一的 AOP 切面。
+4. **审计日志还没有导出与保留策略**。`operation_log` 已由 AOP 切面自动写入、并支持按动作/操作人/时间段分页查询，但还没做 Excel/CSV 导出，也没有按时间清理历史日志的定时任务。
 5. **删除设备是硬删除**（借出中、维修中的设备禁止删除），而不是软删除标记 `SCRAPPED`；`DeviceStatus.SCRAPPED` 目前只在状态校验里作为合法值存在。

@@ -49,6 +49,12 @@ const routes = [
         name: 'roles',
         component: () => import('../views/Roles.vue'),
         meta: { title: '角色权限', perm: 'role:list' }
+      },
+      {
+        path: 'logs',
+        name: 'logs',
+        component: () => import('../views/Logs.vue'),
+        meta: { title: '操作日志', perm: 'log:list' }
       }
     ]
   },

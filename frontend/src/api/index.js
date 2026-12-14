@@ -23,6 +23,7 @@ export const borrowApi = {
   reject: (id, reason) => http.put(`/borrows/${id}/reject`, { reason }),
   pickup: id => http.put(`/borrows/${id}/pickup`),
   giveBack: id => http.put(`/borrows/${id}/return`),
+  renew: id => http.put(`/borrows/${id}/renew`),
   markOverdue: () => http.post('/borrows/overdue/mark'),
   cancel: id => http.put(`/borrows/${id}/cancel`),
   applyReturn: id => http.put(`/borrows/${id}/return-apply`),
@@ -45,5 +46,6 @@ export const systemApi = {
   assignRoles: (id, ids) => http.put(`/users/${id}/roles`, { ids }),
   roles: () => http.get('/roles'),
   permissions: () => http.get('/permissions'),
-  assignPermissions: (id, ids) => http.put(`/roles/${id}/permissions`, { ids })
+  assignPermissions: (id, ids) => http.put(`/roles/${id}/permissions`, { ids }),
+  logs: params => http.get('/logs', { params })
 }

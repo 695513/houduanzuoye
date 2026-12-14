@@ -2,6 +2,7 @@ package com.lab.module.device.controller;
 
 import com.lab.common.PageResult;
 import com.lab.common.Result;
+import com.lab.common.audit.AuditLog;
 import com.lab.module.device.dto.DeviceRequest;
 import com.lab.module.device.dto.DeviceVO;
 import com.lab.module.device.service.DeviceService;
@@ -48,6 +49,7 @@ public class DeviceController {
 
     @Operation(summary = "新增设备")
     @PreAuthorize("hasAuthority('device:create')")
+    @AuditLog(action = "DEVICE_CREATE", targetType = "DEVICE", detail = "新增设备")
     @PostMapping
     public Result<Long> create(@Valid @RequestBody DeviceRequest request) {
         return Result.ok(deviceService.create(request));
@@ -55,6 +57,7 @@ public class DeviceController {
 
     @Operation(summary = "修改设备")
     @PreAuthorize("hasAuthority('device:update')")
+    @AuditLog(action = "DEVICE_UPDATE", targetType = "DEVICE", detail = "修改设备")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @Valid @RequestBody DeviceRequest request) {
         deviceService.update(id, request);
@@ -63,6 +66,7 @@ public class DeviceController {
 
     @Operation(summary = "删除设备（借出中或维修中拒绝）")
     @PreAuthorize("hasAuthority('device:delete')")
+    @AuditLog(action = "DEVICE_DELETE", targetType = "DEVICE", detail = "删除设备")
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         deviceService.delete(id);
