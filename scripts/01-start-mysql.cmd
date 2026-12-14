@@ -1,17 +1,27 @@
 @echo off
-chcp 65001 >nul
-REM 启动本机 MySQL（独立进程，不是 Windows 服务）。重启电脑后需要先跑这个。
-REM 如果你移动过任务1目录，改下面这行的路径即可。
+REM ---------------------------------------------------------------
+REM  Start the local MySQL instance used by this project.
+REM  It is a standalone process (NOT a Windows service),
+REM  so run this first after every reboot.
+REM  The launcher lives in scripts\mysql\, mysql itself lives in
+REM  %LOCALAPPDATA%\Programs\MySQL\mysql-8.4.9-winx64
+REM ---------------------------------------------------------------
 
-set MYSQL_START=C:\Users\ljt69\Desktop\java\任务1\quickstart\database\start-mysql.cmd
+set "HERE=%~dp0"
 
-if not exist "%MYSQL_START%" (
-    echo [错误] 找不到 MySQL 启动脚本：
-    echo %MYSQL_START%
-    echo 请修改 scripts\01-start-mysql.cmd 里的 MYSQL_START 路径
+if not exist "%HERE%mysql\Start-MySql.ps1" (
+    echo [ERROR] scripts\mysql\Start-MySql.ps1 is missing
     pause
     exit /b 1
 )
 
-call "%MYSQL_START%"
+call "%HERE%mysql\start-mysql.cmd"
+if errorlevel 1 (
+    echo [ERROR] MySQL failed to start
+    pause
+    exit /b 1
+)
+
+echo.
+echo [OK] MySQL is ready on 127.0.0.1:3306 - keep this window open
 pause

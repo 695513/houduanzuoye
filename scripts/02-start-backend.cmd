@@ -1,17 +1,33 @@
 @echo off
-chcp 65001 >nul
-REM 启动后端。需要先打包：在 IDEA 里执行 Maven 的 package，或用 mvnw package。
-REM 默认用 JDK 21（本机 PATH 里的 java 是 1.8，必须显式指定）。
+REM ---------------------------------------------------------------
+REM  Start the backend (Spring Boot, port 8080).
+REM  The jar must exist first: open backend\pom.xml in IDEA and
+REM  run Maven -> package (skip tests is fine for a demo).
+REM  The java on PATH is 1.8, so JDK 21 is set explicitly here.
+REM ---------------------------------------------------------------
 
-set JAVA_HOME=C:\Program Files\Java\jdk-21
+set "JAVA_HOME=C:\Program Files\Java\jdk-21"
 cd /d "%~dp0..\backend"
 
 if not exist "target\lab-equipment-0.0.1-SNAPSHOT.jar" (
-    echo [错误] 未找到 jar 包，请先打包：
-    echo   在 IDEA 中打开 backend\pom.xml，Maven 面板执行 package
+    echo [ERROR] jar not found: backend\target\lab-equipment-0.0.1-SNAPSHOT.jar
+    echo Open backend\pom.xml in IDEA and run Maven -^> package
     pause
     exit /b 1
 )
+
+if not exist "%JAVA_HOME%\bin\java.exe" (
+    echo [ERROR] JDK 21 not found at %JAVA_HOME%
+    pause
+    exit /b 1
+)
+
+echo Starting backend, wait for "Started LabApplication" ...
+echo Swagger UI will open automatically: http://localhost:8080/swagger-ui/index.html
+
+REM Background helper: wait until 8080 is listening, then open Swagger in the browser
+start "" /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden ^
+  -File "%~dp0open-browser.ps1" -Url http://localhost:8080/swagger-ui/index.html -Port 8080
 
 "%JAVA_HOME%\bin\java.exe" "-Dfile.encoding=UTF-8" -jar "target\lab-equipment-0.0.1-SNAPSHOT.jar"
 pause
