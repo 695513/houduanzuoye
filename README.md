@@ -41,7 +41,7 @@
 1. **退出登录是真的退出**。JWT 负载里带 `token_version`，退出 / 禁用 / 改角色权限后版本号 +1，旧 Token 下一次请求就是 401，而不是前端删掉 localStorage 装作退出。
 2. **权限在后端拦住**。34 个接口级权限码，`@PreAuthorize("hasAuthority('borrow:approve')")` 校验；用 Postman 绕过前端直接调，照样 403。
 3. **改 id 越不了权**。学生撤销别人的借用单会被 Service 的归属校验拦下，返回 403，不是"前端藏了按钮"。
-4. **状态机有唯一出口**。借用 7 态、维修 5 态的合法跳转集中在枚举的 `canTransferTo`，非法跳转统一 400，新增状态只改一处。
+4. **状态机有唯一出口**。借用 8 态、维修 5 态的合法跳转集中在枚举的 `canTransferTo`，非法跳转统一 400，新增状态只改一处。
 5. **异常不出堆栈**。统一返回 `{code, message, data}`；参数错误 400、未登录 401、无权限 403、接口不存在 404、方法不支持 405，兜底 500 只写日志。
 6. **测试是补出来的，不是凑数的**。94 个用例，Service 行覆盖率 76.7%，过程中修掉九个真实缺陷（见 [第 12 节](#12-附加分申请)）。
 
@@ -141,7 +141,7 @@ sequenceDiagram
 
 ## 5. RBAC 设计
 
-4 个角色：`SUPER_ADMIN`（超级管理员）、`LAB_ADMIN`（实验室管理员）、`REPAIRER`（维修员）、`STUDENT`（学生），34 个接口级权限码。
+4 个角色：`SUPER_ADMIN`（超级管理员）、`LAB_ADMIN`（实验室管理员）、`REPAIRER`（维修员）、`STUDENT`（学生），35 个接口级权限码。
 
 权限矩阵见 [`docs/权限矩阵.md`](docs/权限矩阵.md)，权限校验实现位置：
 
@@ -192,7 +192,7 @@ erDiagram
 |---|---|
 | ![借用审批](docs/screenshots/08-approvals.png) | ![维修工单](docs/screenshots/09-repairs.png) |
 
-| 用户管理（超管） | 角色权限（34 个权限点） |
+| 用户管理（超管） | 角色权限（35 个权限点） |
 |---|---|
 | ![用户管理](docs/screenshots/10-users.png) | ![角色权限](docs/screenshots/11-roles.png) |
 
