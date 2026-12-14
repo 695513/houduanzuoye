@@ -106,4 +106,28 @@ public class BorrowController {
         borrowService.cancel(id);
         return Result.ok();
     }
+
+    @Operation(summary = "提交归还申请（学生，借用中/逾期 -> 待验收）")
+    @PreAuthorize("hasAuthority('borrow:return-apply')")
+    @PutMapping("/{id}/return-apply")
+    public Result<Void> applyReturn(@PathVariable Long id) {
+        borrowService.applyReturn(id);
+        return Result.ok();
+    }
+
+    @Operation(summary = "归还验收通过（管理员，待验收 -> 已归还，设备回可借）")
+    @PreAuthorize("hasAuthority('borrow:return')")
+    @PutMapping("/{id}/return-accept")
+    public Result<Void> acceptReturn(@PathVariable Long id) {
+        borrowService.acceptReturn(id);
+        return Result.ok();
+    }
+
+    @Operation(summary = "归还验收不通过（管理员，待验收 -> 借用中，学生继续保管）")
+    @PreAuthorize("hasAuthority('borrow:return')")
+    @PutMapping("/{id}/return-reject")
+    public Result<Void> rejectReturn(@PathVariable Long id) {
+        borrowService.rejectReturn(id);
+        return Result.ok();
+    }
 }

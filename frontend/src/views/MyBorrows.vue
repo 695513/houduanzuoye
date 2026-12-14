@@ -16,9 +16,12 @@
             <span :class="{ 'due-overdue': isOverdue(row) }">{{ row.dueAt || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="170" fixed="right">
           <template #default="{ row }">
+            <el-button v-if="canApplyReturn(row)" link type="primary"
+              @click="handleApplyReturn(row)">申请归还</el-button>
             <el-button v-if="canCancel(row)" link type="danger" @click="handleCancel(row)">撤销</el-button>
+            <span v-if="row.status === 'RETURNING'" class="returning-hint">待管理员验收</span>
             <span v-else-if="isOverdue(row)" class="overdue-hint">已逾期，请尽快归还</span>
           </template>
         </el-table-column>
@@ -45,15 +48,18 @@ const loading = ref(false)
 
 const statusText = s => ({
   PENDING: '待审批', APPROVED: '已通过', REJECTED: '已驳回', BORROWED: '已借出',
-  RETURNED: '已归还', CANCELLED: '已撤销', OVERDUE: '已逾期'
+  RETURNING: '待验收', RETURNED: '已归还', CANCELLED: '已撤销', OVERDUE: '已逾期'
 }[s] || s)
 
 const statusType = s => ({
   PENDING: 'warning', APPROVED: 'primary', REJECTED: 'danger', BORROWED: 'warning',
-  RETURNED: 'success', CANCELLED: 'info', OVERDUE: 'danger'
+  RETURNING: 'primary', RETURNED: 'success', CANCELLED: 'info', OVERDUE: 'danger'
 }[s] || 'info')
 
 const canCancel = row => ['PENDING', 'APPROVED'].includes(row.status)
+
+// 借出中与逾期都能由学生自己发起归还，提交后进入"待验收"
+const canApplyReturn = row => ['BORROWED', 'OVERDUE'].includes(row.status)
 
 // 后端统一输出 yyyy-MM-dd HH:mm:ss；把 '-' 换成 '/' 是为了 Safari 等浏览器能解析
 const parseTime = value => {
@@ -92,6 +98,17 @@ async function handleCancel(row) {
   load()
 }
 
+// 学生主动发起归还：提交后设备使用权结束，但要等管理员验收才算真正归还
+async function handleApplyReturn(row) {
+  const ok = await confirmAction(
+    `确认归还「${row.deviceName}」吗？提交后由管理员验收，验收通过设备才会回到可借。`
+  )
+  if (!ok) return
+  await borrowApi.applyReturn(row.id)
+  ElMessage.success('已提交归还申请，等待管理员验收')
+  load()
+}
+
 onMounted(() => load(1))
 </script>
 
@@ -108,6 +125,11 @@ onMounted(() => load(1))
 
 .overdue-hint {
   color: #f56c6c;
+  font-size: 12px;
+}
+
+.returning-hint {
+  color: #409eff;
   font-size: 12px;
 }
 

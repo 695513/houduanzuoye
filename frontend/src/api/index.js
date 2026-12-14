@@ -24,7 +24,10 @@ export const borrowApi = {
   pickup: id => http.put(`/borrows/${id}/pickup`),
   giveBack: id => http.put(`/borrows/${id}/return`),
   markOverdue: () => http.post('/borrows/overdue/mark'),
-  cancel: id => http.put(`/borrows/${id}/cancel`)
+  cancel: id => http.put(`/borrows/${id}/cancel`),
+  applyReturn: id => http.put(`/borrows/${id}/return-apply`),
+  acceptReturn: id => http.put(`/borrows/${id}/return-accept`),
+  rejectReturn: id => http.put(`/borrows/${id}/return-reject`)
 }
 
 export const repairApi = {

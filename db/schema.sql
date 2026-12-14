@@ -168,7 +168,7 @@ CREATE TABLE borrow_order (
     CONSTRAINT fk_borrow_device FOREIGN KEY (device_id) REFERENCES device (id) ON DELETE RESTRICT,
     CONSTRAINT fk_borrow_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE RESTRICT,
     CONSTRAINT ck_borrow_status CHECK (status IN
-        ('PENDING', 'APPROVED', 'REJECTED', 'BORROWED', 'RETURNED', 'CANCELLED', 'OVERDUE'))
+        ('PENDING', 'APPROVED', 'REJECTED', 'BORROWED', 'RETURNING', 'RETURNED', 'CANCELLED', 'OVERDUE'))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT ='设备借用单';
 
 -- -------------------------------------------------------------

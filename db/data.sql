@@ -53,7 +53,8 @@ INSERT INTO sys_permission (id, perm_code, perm_name, perm_type, sort_order) VAL
 (31, 'role:delete',      '删除角色',     'API', 63),
 (32, 'role:assign-perm', '分配权限',     'API', 64),
 (33, 'permission:list',  '查看权限列表', 'API', 65),
-(34, 'log:list',         '查看审计日志', 'API', 70);
+(34, 'log:list',         '查看审计日志', 'API', 70),
+(35, 'borrow:return-apply', '申请归还', 'API', 37);
 
 -- -------------------------------------------------------------
 -- 角色 × 权限
@@ -75,7 +76,7 @@ INSERT INTO sys_role_permission (role_id, perm_id) VALUES
 
 INSERT INTO sys_role_permission (role_id, perm_id) VALUES
 (4, 1), (4, 5),                                         -- 设备、分类：看
-(4, 9), (4, 10), (4, 15),                               -- 借用：提交/我的/撤销
+(4, 9), (4, 10), (4, 15), (4, 35),                       -- 借用：提交/我的/撤销/申请归还
 (4, 16), (4, 17);                                       -- 报修：提交/我的
 
 -- -------------------------------------------------------------

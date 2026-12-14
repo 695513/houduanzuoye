@@ -157,6 +157,54 @@ public class BorrowService {
     }
 
     /**
+     * 学生提交归还申请：BORROWED/OVERDUE -> RETURNING。
+     * 提交后学生这边结束使用，设备仍需管理员验收才回到可借。
+     */
+    @Transactional
+    public void applyReturn(Long id) {
+        BorrowOrder order = requireOrder(id);
+        if (!Objects.equals(order.getUserId(), SecurityUtils.currentUserId())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "只能归还自己的借用单");
+        }
+        transfer(order, BorrowStatus.RETURNING);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.RETURNING.name());
+        borrowOrderMapper.updateById(update);
+        log.info("提交归还申请 {}", order.getOrderNo());
+    }
+
+    /** 管理员验收通过：RETURNING -> RETURNED，设备回到可借 */
+    @Transactional
+    public void acceptReturn(Long id) {
+        BorrowOrder order = requireOrder(id);
+        transfer(order, BorrowStatus.RETURNED);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.RETURNED.name());
+        update.setReturnAt(LocalDateTime.now());
+        borrowOrderMapper.updateById(update);
+
+        updateDeviceStatus(order.getDeviceId(), DeviceStatus.AVAILABLE);
+        log.info("归还验收通过 {}", order.getOrderNo());
+    }
+
+    /** 管理员验收不通过：RETURNING -> BORROWED，设备仍在借用中，学生继续保管 */
+    @Transactional
+    public void rejectReturn(Long id) {
+        BorrowOrder order = requireOrder(id);
+        transfer(order, BorrowStatus.BORROWED);
+
+        BorrowOrder update = new BorrowOrder();
+        update.setId(id);
+        update.setStatus(BorrowStatus.BORROWED.name());
+        borrowOrderMapper.updateById(update);
+        log.info("归还验收不通过，退回借用中 {}", order.getOrderNo());
+    }
+
+    /**
      * 逾期标记：把已借出且超过应归还时间的单据改成 OVERDUE。
      * 由 BorrowOverdueTask 定时调用，也可以手动触发（便于联调和补数据）。
      *

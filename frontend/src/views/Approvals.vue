@@ -6,6 +6,7 @@
           <el-option label="待审批" value="PENDING" />
           <el-option label="已通过" value="APPROVED" />
           <el-option label="已借出" value="BORROWED" />
+          <el-option label="待验收" value="RETURNING" />
           <el-option label="已逾期" value="OVERDUE" />
           <el-option label="已归还" value="RETURNED" />
           <el-option label="已驳回" value="REJECTED" />
@@ -35,6 +36,10 @@
               @click="handleReject(row)">驳回</el-button>
             <el-button v-if="row.status === 'APPROVED' && userStore.has('borrow:approve')" link type="primary"
               @click="handlePickup(row)">确认领用</el-button>
+            <el-button v-if="row.status === 'RETURNING' && userStore.has('borrow:return')" link type="success"
+              @click="handleAcceptReturn(row)">验收通过</el-button>
+            <el-button v-if="row.status === 'RETURNING' && userStore.has('borrow:return')" link type="danger"
+              @click="handleRejectReturn(row)">验收退回</el-button>
             <el-button v-if="canReturn(row) && userStore.has('borrow:return')" link type="warning"
               @click="handleReturn(row)">确认归还</el-button>
           </template>
@@ -64,12 +69,12 @@ const keyword = ref('')
 
 const statusText = s => ({
   PENDING: '待审批', APPROVED: '已通过', REJECTED: '已驳回', BORROWED: '已借出',
-  RETURNED: '已归还', CANCELLED: '已撤销', OVERDUE: '已逾期'
+  RETURNING: '待验收', RETURNED: '已归还', CANCELLED: '已撤销', OVERDUE: '已逾期'
 }[s] || s)
 
 const statusType = s => ({
   PENDING: 'warning', APPROVED: 'primary', REJECTED: 'danger', BORROWED: 'warning',
-  RETURNED: 'success', CANCELLED: 'info', OVERDUE: 'danger'
+  RETURNING: 'primary', RETURNED: 'success', CANCELLED: 'info', OVERDUE: 'danger'
 }[s] || 'info')
 
 // 已借出与已逾期都应该能归还：逾期只是超期，设备仍在学生手上
@@ -119,6 +124,21 @@ async function handleReturn(row) {
   if (!(await confirmAction('确认设备已归还？'))) return
   await borrowApi.giveBack(row.id)
   ElMessage.success('已归还')
+  load()
+}
+
+// 学生对「待验收」单子提交归还后，管理员在这里验收
+async function handleAcceptReturn(row) {
+  if (!(await confirmAction(`确认 ${row.deviceName} 完好归还？验收通过后设备回到可借。`))) return
+  await borrowApi.acceptReturn(row.id)
+  ElMessage.success('验收通过，设备已回到可借')
+  load()
+}
+
+async function handleRejectReturn(row) {
+  if (!(await confirmAction('验收不通过会把单据退回「已借出」，确定吗？'))) return
+  await borrowApi.rejectReturn(row.id)
+  ElMessage.success('已退回，学生继续保管设备')
   load()
 }
 
