@@ -1,4 +1,4 @@
-# 等待服务起来，然后打开浏览器并把它带到前台
+﻿# 等待服务起来，然后打开浏览器并把它带到前台
 # 用法: powershell -File open-browser.ps1 -Url http://localhost:5173/ -Port 5173
 #
 # 为什么用 HTTP 探测而不是 TCP 连接：
