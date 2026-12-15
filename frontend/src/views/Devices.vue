@@ -96,6 +96,7 @@ const currentDevice = ref(null)
 const query = reactive({ page: 1, size: 10, keyword: '', status: '', categoryId: null })
 const form = reactive({ id: null, assetNo: '', name: '', model: '', location: '', categoryId: null, remark: '' })
 const borrowForm = reactive({ purpose: '', borrowDays: 7 })
+const borrowIdempotencyKey = ref('')
 
 const statusText = s => ({ AVAILABLE: '可借', BORROWED: '已借出', REPAIRING: '维修中', SCRAPPED: '已报废' }[s] || s)
 const statusType = s => ({ AVAILABLE: 'success', BORROWED: 'warning', REPAIRING: 'danger', SCRAPPED: 'info' }[s] || 'info')
@@ -161,6 +162,7 @@ function openBorrow(row) {
   currentDevice.value = row
   borrowForm.purpose = ''
   borrowForm.borrowDays = 7
+  borrowIdempotencyKey.value = (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(16).slice(2)}`
   borrowDialog.value = true
 }
 
@@ -169,7 +171,7 @@ async function submitBorrow() {
     ElMessage.warning('请填写借用用途')
     return
   }
-  await borrowApi.create({ deviceId: currentDevice.value.id, ...borrowForm })
+  await borrowApi.create({ deviceId: currentDevice.value.id, ...borrowForm }, borrowIdempotencyKey.value)
   ElMessage.success('已提交借用申请，等待审批')
   borrowDialog.value = false
   load()

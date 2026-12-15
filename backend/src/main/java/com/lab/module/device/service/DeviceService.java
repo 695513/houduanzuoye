@@ -6,6 +6,7 @@ import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
 import com.lab.common.PageQuery;
 import com.lab.common.PageResult;
+import com.lab.common.cache.LocalQueryCache;
 import com.lab.module.device.dto.DeviceRequest;
 import com.lab.module.device.dto.DeviceVO;
 import com.lab.module.device.entity.Category;
@@ -28,21 +29,34 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DeviceService {
 
+    /** 设备列表/详情缓存 TTL（秒）：读多写少，写操作由 MyBatis 拦截器主动失效 */
+    private static final long CACHE_TTL_SECONDS = 30;
+
     private final DeviceMapper deviceMapper;
     private final CategoryMapper categoryMapper;
+    private final LocalQueryCache queryCache;
 
     /** 服务端分页 + 关键字（资产号/名称）+ 状态 + 分类筛选 */
     public PageResult<DeviceVO> page(long page, long size, String keyword, String status, Long categoryId) {
         long current = PageQuery.page(page);
         long pageSize = PageQuery.size(size);
+        String normalizedStatus = status == null ? "" : status.trim();
+        if (!normalizedStatus.isEmpty() && !DeviceStatus.isValid(normalizedStatus)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "设备状态不合法");
+        }
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
+        String cacheKey = "device:page:" + current + ":" + pageSize + ":" + normalizedKeyword
+                + ":" + normalizedStatus + ":" + (categoryId == null ? "" : categoryId);
+        return queryCache.get(cacheKey, CACHE_TTL_SECONDS,
+                () -> loadPage(current, pageSize, normalizedKeyword, normalizedStatus, categoryId));
+    }
+
+    private PageResult<DeviceVO> loadPage(long current, long pageSize, String keyword, String status, Long categoryId) {
         LambdaQueryWrapper<Device> wrapper = new LambdaQueryWrapper<>();
         if (keyword != null && !keyword.isBlank()) {
             wrapper.and(w -> w.like(Device::getAssetNo, keyword).or().like(Device::getName, keyword));
         }
         if (status != null && !status.isBlank()) {
-            if (!DeviceStatus.isValid(status)) {
-                throw new BusinessException(ErrorCode.PARAM_ERROR, "设备状态不合法");
-            }
             wrapper.eq(Device::getStatus, status);
         }
         if (categoryId != null) {
@@ -77,9 +91,19 @@ public class DeviceService {
     }
 
     public DeviceVO detail(Long id) {
-        Device device = requireDevice(id);
-        Category category = categoryMapper.selectById(device.getCategoryId());
-        return toVO(device, category == null ? null : category.getName());
+        DeviceVO vo = queryCache.get("device:detail:" + id, CACHE_TTL_SECONDS, () -> {
+            Device device = deviceMapper.selectById(id);
+            if (device == null) {
+                // 返回 null 会被缓存为「空值」（短 TTL），防缓存穿透
+                return null;
+            }
+            Category category = categoryMapper.selectById(device.getCategoryId());
+            return toVO(device, category == null ? null : category.getName());
+        });
+        if (vo == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "设备不存在");
+        }
+        return vo;
     }
 
     public Long create(DeviceRequest request) {

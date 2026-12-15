@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.lab.common.BusinessException;
 import com.lab.common.ErrorCode;
 import com.lab.common.PageQuery;
+import com.lab.common.cache.LocalQueryCache;
 import com.lab.module.device.dto.CategoryRequest;
 import com.lab.module.device.dto.DeviceRequest;
 import com.lab.module.device.entity.Category;
@@ -12,6 +13,7 @@ import com.lab.module.device.entity.DeviceStatus;
 import com.lab.module.device.mapper.CategoryMapper;
 import com.lab.module.device.mapper.DeviceMapper;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -20,12 +22,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -37,9 +43,18 @@ class DeviceServiceTest {
     private DeviceMapper deviceMapper;
     @Mock
     private CategoryMapper categoryMapper;
+    @Mock
+    private LocalQueryCache queryCache;
 
     @InjectMocks
     private DeviceService deviceService;
+
+    @BeforeEach
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void stubCachePassThrough() {
+        lenient().when(queryCache.get(anyString(), anyLong(), any(Supplier.class)))
+                .thenAnswer(inv -> ((Supplier<?>) inv.getArgument(2)).get());
+    }
 
     private Device device(String status) {
         Device d = new Device();

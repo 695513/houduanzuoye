@@ -21,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +32,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -52,6 +56,8 @@ class BorrowServiceTest {
     @BeforeEach
     void setUp() {
         loginAs(4L, "student", false);
+        lenient().when(borrowOrderMapper.updateByIdAndStatus(any(BorrowOrder.class), anyString()))
+                .thenReturn(1);
     }
 
     @AfterEach
@@ -103,11 +109,80 @@ class BorrowServiceTest {
     @DisplayName("提交借用：设备可借时落库，并把设备改成借出")
     void create_success() {
         when(deviceMapper.selectById(1L)).thenReturn(device(DeviceStatus.AVAILABLE.name()));
+        when(deviceMapper.updateStatusIfOld(1L, "AVAILABLE", "BORROWED")).thenReturn(1);
 
         borrowService.create(new BorrowCreateRequest(1L, "做实验", 3));
 
         verify(borrowOrderMapper).insert(any(BorrowOrder.class));
-        verify(deviceMapper).updateById(any(Device.class));
+        verify(deviceMapper).updateStatusIfOld(1L, "AVAILABLE", "BORROWED");
+        verify(deviceMapper, never()).updateById(any(Device.class));
+    }
+
+    @Test
+    @DisplayName("提交借用：设备已被并发抢占（CAS 返回 0）时拒绝且不落库")
+    void create_casFailed() {
+        when(deviceMapper.selectById(1L)).thenReturn(device(DeviceStatus.AVAILABLE.name()));
+        when(deviceMapper.updateStatusIfOld(1L, "AVAILABLE", "BORROWED")).thenReturn(0);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> borrowService.create(new BorrowCreateRequest(1L, "做实验", 3)));
+
+        assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
+        verify(borrowOrderMapper, never()).insert(any(BorrowOrder.class));
+    }
+
+    @Test
+    @DisplayName("提交借用：同一 Idempotency-Key 重复提交返回原单号，不重复扣设备")
+    void create_idempotentReplay() {
+        BorrowOrder existing = order(99L, 4L, "PENDING");
+        existing.setDeviceId(1L);
+        existing.setRequestId("key-1");
+        when(borrowOrderMapper.selectOne(any())).thenReturn(existing);
+
+        Long id = borrowService.create(new BorrowCreateRequest(1L, "做实验", 3), "key-1");
+
+        assertEquals(99L, id);
+        verify(borrowOrderMapper, never()).insert(any(BorrowOrder.class));
+        verify(deviceMapper, never()).updateStatusIfOld(any(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("提交借用：Idempotency-Key 已被其他设备占用时返回 409")
+    void create_idempotencyKeyConflict() {
+        BorrowOrder existing = order(99L, 4L, "PENDING");
+        existing.setDeviceId(2L);
+        existing.setRequestId("key-1");
+        when(borrowOrderMapper.selectOne(any())).thenReturn(existing);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> borrowService.create(new BorrowCreateRequest(1L, "做实验", 3), "key-1"));
+
+        assertEquals(ErrorCode.CONFLICT, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("提交借用：Idempotency-Key 超长时返回参数错误")
+    void create_idempotencyKeyTooLong() {
+        String longKey = "k".repeat(65);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> borrowService.create(new BorrowCreateRequest(1L, "做实验", 3), longKey));
+
+        assertEquals(ErrorCode.PARAM_ERROR, ex.getErrorCode());
+        verify(borrowOrderMapper, never()).selectOne(any());
+    }
+
+    @Test
+    @DisplayName("提交借用：唯一键冲突（并发重复提交）时返回 409")
+    void create_duplicateKeyConflict() {
+        when(deviceMapper.selectById(1L)).thenReturn(device(DeviceStatus.AVAILABLE.name()));
+        when(deviceMapper.updateStatusIfOld(1L, "AVAILABLE", "BORROWED")).thenReturn(1);
+        when(borrowOrderMapper.insert(any(BorrowOrder.class))).thenThrow(new DuplicateKeyException("dup"));
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> borrowService.create(new BorrowCreateRequest(1L, "做实验", 3), "key-2"));
+
+        assertEquals(ErrorCode.CONFLICT, ex.getErrorCode());
     }
 
     @Test
@@ -117,7 +192,18 @@ class BorrowServiceTest {
 
         borrowService.approve(6L);
 
-        verify(borrowOrderMapper).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper).updateByIdAndStatus(any(BorrowOrder.class), eq("PENDING"));
+    }
+
+    @Test
+    @DisplayName("审批通过：并发下状态已被别人改掉（CAS 返回 0）时返回 409")
+    void approve_concurrentConflict() {
+        when(borrowOrderMapper.selectById(6L)).thenReturn(order(6L, 4L, "PENDING"));
+        when(borrowOrderMapper.updateByIdAndStatus(any(BorrowOrder.class), eq("PENDING"))).thenReturn(0);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.approve(6L));
+
+        assertEquals(ErrorCode.CONFLICT, ex.getErrorCode());
     }
 
     @Test
@@ -127,7 +213,7 @@ class BorrowServiceTest {
 
         borrowService.reject(7L, "设备已预约");
 
-        verify(borrowOrderMapper).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper).updateByIdAndStatus(any(BorrowOrder.class), eq("PENDING"));
         verify(deviceMapper).updateById(any(Device.class));
     }
 
@@ -138,7 +224,7 @@ class BorrowServiceTest {
 
         borrowService.pickup(8L);
 
-        verify(borrowOrderMapper).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper).updateByIdAndStatus(any(BorrowOrder.class), eq("APPROVED"));
     }
 
     @Test
@@ -149,7 +235,7 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.cancel(9L));
 
         assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
-        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper, never()).updateByIdAndStatus(any(BorrowOrder.class), anyString());
     }
 
     @Test
@@ -180,7 +266,7 @@ class BorrowServiceTest {
         borrowService.giveBack(6L);
 
         ArgumentCaptor<BorrowOrder> orderCaptor = ArgumentCaptor.forClass(BorrowOrder.class);
-        verify(borrowOrderMapper).updateById(orderCaptor.capture());
+        verify(borrowOrderMapper).updateByIdAndStatus(orderCaptor.capture(), eq("BORROWED"));
         assertEquals("RETURNED", orderCaptor.getValue().getStatus());
         assertNotNull(orderCaptor.getValue().getReturnAt());
 
@@ -197,7 +283,7 @@ class BorrowServiceTest {
         borrowService.giveBack(6L);
 
         ArgumentCaptor<BorrowOrder> orderCaptor = ArgumentCaptor.forClass(BorrowOrder.class);
-        verify(borrowOrderMapper).updateById(orderCaptor.capture());
+        verify(borrowOrderMapper).updateByIdAndStatus(orderCaptor.capture(), eq("OVERDUE"));
         assertEquals("RETURNED", orderCaptor.getValue().getStatus());
         verify(deviceMapper).updateById(any(Device.class));
     }
@@ -210,7 +296,7 @@ class BorrowServiceTest {
         borrowService.cancel(9L);
 
         ArgumentCaptor<BorrowOrder> orderCaptor = ArgumentCaptor.forClass(BorrowOrder.class);
-        verify(borrowOrderMapper).updateById(orderCaptor.capture());
+        verify(borrowOrderMapper).updateByIdAndStatus(orderCaptor.capture(), eq("PENDING"));
         assertEquals("CANCELLED", orderCaptor.getValue().getStatus());
         verify(deviceMapper).updateById(any(Device.class));
     }
@@ -223,7 +309,7 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.approve(6L));
 
         assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
-        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper, never()).updateByIdAndStatus(any(BorrowOrder.class), anyString());
     }
 
     @Test
@@ -244,7 +330,7 @@ class BorrowServiceTest {
         int count = borrowService.markOverdue();
 
         assertEquals(0, count);
-        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper, never()).updateByIdAndStatus(any(BorrowOrder.class), anyString());
     }
 
     @Test
@@ -260,7 +346,7 @@ class BorrowServiceTest {
 
         assertEquals(2, count);
         ArgumentCaptor<BorrowOrder> captor = ArgumentCaptor.forClass(BorrowOrder.class);
-        verify(borrowOrderMapper, times(2)).updateById(captor.capture());
+        verify(borrowOrderMapper, times(2)).updateByIdAndStatus(captor.capture(), eq("BORROWED"));
         assertTrue(captor.getAllValues().stream()
                 .allMatch(o -> "OVERDUE".equals(o.getStatus())));
     }
@@ -285,7 +371,7 @@ class BorrowServiceTest {
         borrowService.renew(20L);
 
         ArgumentCaptor<BorrowOrder> captor = ArgumentCaptor.forClass(BorrowOrder.class);
-        verify(borrowOrderMapper).updateById(captor.capture());
+        verify(borrowOrderMapper).updateByIdAndStatus(captor.capture(), eq("BORROWED"));
         BorrowOrder update = captor.getValue();
         assertEquals(1, update.getRenewCount());
         assertEquals(dueAt.plusDays(7), update.getDueAt());
@@ -300,7 +386,7 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(21L));
 
         assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
-        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper, never()).updateByIdAndStatus(any(BorrowOrder.class), anyString());
     }
 
     @Test
@@ -311,7 +397,7 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(22L));
 
         assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
-        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper, never()).updateByIdAndStatus(any(BorrowOrder.class), anyString());
     }
 
     @Test
@@ -323,7 +409,7 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(23L));
 
         assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
-        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper, never()).updateByIdAndStatus(any(BorrowOrder.class), anyString());
     }
 
     @Test
@@ -335,6 +421,6 @@ class BorrowServiceTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> borrowService.renew(24L));
 
         assertEquals(ErrorCode.BUSINESS_ERROR, ex.getErrorCode());
-        verify(borrowOrderMapper, never()).updateById(any(BorrowOrder.class));
+        verify(borrowOrderMapper, never()).updateByIdAndStatus(any(BorrowOrder.class), anyString());
     }
 }

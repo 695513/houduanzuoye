@@ -1,6 +1,8 @@
 package com.lab.module.auth.controller;
 
 import com.lab.common.Result;
+import com.lab.common.ratelimit.RateLimit;
+import com.lab.common.ratelimit.RateLimitKey;
 import com.lab.module.auth.dto.LoginRequest;
 import com.lab.module.auth.dto.LoginResponse;
 import com.lab.module.auth.dto.RegisterRequest;
@@ -34,6 +36,7 @@ public class AuthController {
     }
 
     @Operation(summary = "登录，返回 JWT")
+    @RateLimit(limit = 10, windowSeconds = 60, key = RateLimitKey.LOGIN)
     @PostMapping("/login")
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return Result.ok(authService.login(request));

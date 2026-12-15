@@ -3,6 +3,8 @@ package com.lab.module.borrow.controller;
 import com.lab.common.PageResult;
 import com.lab.common.Result;
 import com.lab.common.audit.AuditLog;
+import com.lab.common.ratelimit.RateLimit;
+import com.lab.common.ratelimit.RateLimitKey;
 import com.lab.module.borrow.dto.BorrowCreateRequest;
 import com.lab.module.borrow.dto.BorrowVO;
 import com.lab.module.borrow.dto.RejectRequest;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,10 +34,12 @@ public class BorrowController {
 
     @Operation(summary = "提交借用申请")
     @PreAuthorize("hasAuthority('borrow:create')")
+    @RateLimit(limit = 10, windowSeconds = 60, key = RateLimitKey.USER)
     @AuditLog(action = "BORROW_CREATE", targetType = "BORROW_ORDER", detail = "提交借用申请")
     @PostMapping
-    public Result<Long> create(@Valid @RequestBody BorrowCreateRequest request) {
-        return Result.ok(borrowService.create(request));
+    public Result<Long> create(@Valid @RequestBody BorrowCreateRequest request,
+                               @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        return Result.ok(borrowService.create(request, idempotencyKey));
     }
 
     @Operation(summary = "我的借用单")

@@ -16,7 +16,8 @@ export const deviceApi = {
 }
 
 export const borrowApi = {
-  create: data => http.post('/borrows', data),
+  create: (data, idempotencyKey) => http.post('/borrows', data,
+    idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined),
   mine: params => http.get('/borrows/mine', { params }),
   pageAll: params => http.get('/borrows', { params }),
   approve: id => http.put(`/borrows/${id}/approve`),

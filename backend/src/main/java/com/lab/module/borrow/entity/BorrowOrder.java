@@ -24,6 +24,8 @@ public class BorrowOrder {
     private LocalDateTime dueAt;
     private LocalDateTime returnAt;
     private Integer renewCount;
+    /** 幂等请求键（请求头 Idempotency-Key，可空；唯一索引兜底） */
+    private String requestId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
