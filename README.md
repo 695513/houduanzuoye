@@ -198,6 +198,8 @@ erDiagram
 
 > 学生访问管理员页面会被路由守卫挡到 403 页；即使手动发请求，后端同样返回 403。
 
+> 前端界面采用深色极光风登录页 + 玻璃拟态工作台：侧栏图标导航、顶栏实时时钟与用户胶囊、页面切换过渡、卡片/表格/对话框/分页统一主题（`frontend/src/styles/premium.css` + `layout/AppLayout.vue` + `views/Login.vue`），未新增任何第三方依赖。
+
 ## 8. 接口文档
 
 启动后端后访问：<http://localhost:8080/swagger-ui.html>

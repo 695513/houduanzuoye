@@ -2,10 +2,10 @@
   <div>
     <el-card shadow="never">
       <el-table :data="rows" v-loading="loading" border stripe :row-class-name="rowClass">
-        <el-table-column prop="orderNo" label="单号" width="180" />
-        <el-table-column prop="deviceName" label="设备" min-width="140" />
-        <el-table-column prop="assetNo" label="资产编号" width="110" />
-        <el-table-column prop="purpose" label="用途" min-width="150" />
+      <el-table-column prop="orderNo" label="单号" width="180" />
+      <el-table-column prop="deviceName" label="设备" min-width="130" />
+      <el-table-column prop="assetNo" label="资产编号" width="100" />
+      <el-table-column prop="purpose" label="用途" min-width="140" />
         <el-table-column label="状态" width="110">
           <template #default="{ row }">
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
@@ -19,7 +19,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="230" fixed="right">
+      <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button v-if="canRenew(row)" link type="primary" @click="handleRenew(row)">续借</el-button>
             <el-button v-if="canApplyReturn(row)" link type="warning" @click="handleApplyReturn(row)">申请归还</el-button>

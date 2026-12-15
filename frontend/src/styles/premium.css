@@ -1,0 +1,389 @@
+/* ============================================================
+   Premium UI theme — glass + gradient + motion
+   Loaded after element-plus/dist/index.css so these overrides win.
+   ============================================================ */
+
+:root {
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #64748b;
+  --paper: #f2f4fb;
+  --brand-1: #4f46e5;
+  --brand-2: #7c3aed;
+  --brand-3: #06b6d4;
+  --grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 52%, #06b6d4 100%);
+  --grad-soft: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(6, 182, 212, 0.1));
+  --glow: 0 12px 28px -10px rgba(79, 70, 229, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --font: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* Element Plus primary palette → indigo */
+  --el-color-primary: #4f46e5;
+  --el-color-primary-light-3: #7a73ec;
+  --el-color-primary-light-5: #a5a0f3;
+  --el-color-primary-light-7: #cbc8f8;
+  --el-color-primary-light-8: #dedcf9;
+  --el-color-primary-light-9: #eeeefc;
+  --el-color-primary-dark-2: #3f38b7;
+  --el-border-radius-base: 10px;
+  --el-font-family: var(--font);
+  --el-text-color-primary: #0f172a;
+  --el-text-color-regular: #334155;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background: var(--paper);
+}
+
+/* ---------------- Keyframes ---------------- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drift1 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(60px, 40px) scale(1.12); }
+}
+
+@keyframes drift2 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-70px, 50px) scale(1.08); }
+}
+
+@keyframes drift3 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(50px, -50px) scale(1.15); }
+}
+
+@keyframes gradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes pulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* ---------------- Cards ---------------- */
+.el-card {
+  background: rgba(255, 255, 255, 0.72) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 42px -26px rgba(30, 41, 59, 0.45) !important;
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+  overflow: hidden;
+  animation: fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.el-card:hover {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 26px 54px -28px rgba(79, 70, 229, 0.42) !important;
+}
+
+.el-card__body {
+  padding: 18px;
+}
+
+/* ---------------- Buttons ---------------- */
+.el-button {
+  border-radius: 10px;
+  font-weight: 500;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease,
+    background 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease;
+}
+
+.el-button--primary {
+  --el-button-bg-color: transparent;
+  background: var(--grad) !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.55);
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background: var(--grad) !important;
+  border-color: transparent !important;
+  filter: brightness(1.07) saturate(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -10px rgba(79, 70, 229, 0.66);
+}
+
+.el-button--primary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.el-button--primary.is-disabled,
+.el-button--primary.is-disabled:hover {
+  opacity: 0.55;
+  filter: grayscale(0.2);
+  transform: none;
+  box-shadow: none;
+}
+
+/* link buttons must stay text-like */
+.el-button.is-link.el-button--primary {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+.el-button.is-link.el-button--primary:hover {
+  background: transparent !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.el-button--default:not(.is-link):hover {
+  border-color: var(--el-color-primary-light-5);
+  color: var(--el-color-primary);
+}
+
+.el-button--danger:not(.is-link) {
+  box-shadow: 0 8px 18px -10px rgba(239, 68, 68, 0.55);
+}
+
+/* ---------------- Inputs / selects / textarea ---------------- */
+.el-input__wrapper,
+.el-select__wrapper {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.1) inset !important;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.38) inset !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 0 0 4px rgba(79, 70, 229, 0.14) !important;
+}
+
+.el-textarea__inner {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.1) inset;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.el-textarea__inner:focus {
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 0 0 4px rgba(79, 70, 229, 0.14);
+}
+
+.el-select-dropdown__item.is-selected {
+  color: var(--el-color-primary);
+}
+
+/* ---------------- Form labels ---------------- */
+.el-form-item__label {
+  color: #475569;
+  font-weight: 600;
+}
+
+/* ---------------- Tables ---------------- */
+.el-table {
+  --el-table-border-color: rgba(15, 23, 42, 0.06);
+  --el-table-header-bg-color: #f1f3fb;
+  --el-table-tr-bg-color: #ffffff;
+  --el-table-row-hover-bg-color: #f3f2ff;
+  --el-table-header-text-color: #5b6478;
+  --el-table-text-color: #1e293b;
+  --el-table-bg-color: transparent;
+  background: transparent;
+  font-size: 13.5px;
+}
+
+.el-table th.el-table__cell {
+  background: #f1f3fb !important;
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: #5b6478;
+  padding: 11px 0;
+}
+
+.el-table td.el-table__cell {
+  padding: 12px 0;
+}
+
+.el-table__inner-wrapper::before {
+  background-color: transparent;
+}
+
+.el-table--border::after,
+.el-table--border::before,
+.el-table__border-left-pseudo,
+.el-table__border-bottom-pseudo {
+  display: none;
+}
+
+.el-table--border .el-table__cell {
+  border-right: none !important;
+}
+
+.el-table .el-table__body tr:last-child td.el-table__cell {
+  border-bottom: none;
+}
+
+.el-table__empty-text {
+  color: var(--muted);
+}
+
+/* ---------------- Tags ---------------- */
+.el-tag {
+  border-radius: 999px;
+  font-weight: 600;
+  padding: 0 10px;
+  gap: 4px;
+}
+
+/* ---------------- Pagination ---------------- */
+.el-pagination {
+  justify-content: flex-end;
+  padding-top: 14px;
+}
+
+.el-pagination.is-background .el-pager li,
+.el-pagination.is-background .btn-prev,
+.el-pagination.is-background .btn-next {
+  border-radius: 9px !important;
+  background: rgba(15, 23, 42, 0.04) !important;
+  color: #475569;
+  transition: all 0.2s ease;
+}
+
+.el-pagination.is-background .el-pager li:hover {
+  color: var(--el-color-primary);
+  background: rgba(79, 70, 229, 0.1) !important;
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  background: var(--grad) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.6);
+}
+
+.el-pagination .el-select__wrapper {
+  border-radius: 9px;
+}
+
+/* ---------------- Dialog / overlay ---------------- */
+.el-overlay {
+  background-color: rgba(15, 23, 42, 0.32);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.el-dialog {
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 30px 80px -20px rgba(15, 23, 42, 0.45) !important;
+}
+
+.el-dialog__header {
+  margin-right: 0;
+  padding: 18px 22px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.el-dialog__title {
+  font-weight: 600;
+  color: #0f172a;
+  font-size: 16px;
+}
+
+.el-dialog__body {
+  padding: 20px 22px;
+}
+
+.el-dialog__footer {
+  padding: 14px 22px 18px;
+}
+
+/* ---------------- Messages / message box ---------------- */
+.el-message {
+  border-radius: 12px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.35);
+}
+
+.el-message-box {
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+/* ---------------- Misc ---------------- */
+.el-descriptions__label {
+  color: #64748b;
+}
+
+.el-empty__description p {
+  color: var(--muted);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(79, 70, 229, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
