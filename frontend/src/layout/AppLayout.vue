@@ -1,10 +1,14 @@
 <template>
   <div class="shell">
+    <div class="route-progress" :class="{ on: progressOn }" :style="{ transform: `scaleX(${progress})` }" aria-hidden="true" />
     <!-- ambient background -->
     <div class="bg-orbs" aria-hidden="true">
+      <ParticleField variant="light" class="particles-light" />
+      <i class="mesh" />
       <i class="orb orb-1" />
       <i class="orb orb-2" />
       <i class="orb orb-3" />
+      <i class="orb orb-4" />
       <i class="grid" />
     </div>
 
@@ -18,13 +22,15 @@
         </div>
       </div>
 
-      <nav class="nav">
+      <nav ref="navRef" class="nav">
+        <div class="nav-pill" :style="pillStyle" aria-hidden="true" />
         <router-link
           v-for="m in visibleMenus"
           :key="m.path"
           :to="m.path"
           class="nav-item"
           :class="{ active: $route.path === m.path }"
+          :ref="el => setNavItem(el, m.path)"
         >
           <span class="nav-icon">
             <el-icon :size="17"><component :is="m.icon" /></el-icon>
@@ -45,7 +51,9 @@
       <header class="topbar">
         <div class="page-head">
           <div class="crumb">WORKSPACE <span>/</span> {{ currentTitle }}</div>
-          <h1>{{ currentTitle }}</h1>
+          <transition name="title-swap" mode="out-in">
+            <h1 :key="currentTitle">{{ currentTitle }}</h1>
+          </transition>
           <p>{{ currentDesc }}</p>
         </div>
 
@@ -80,7 +88,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
@@ -96,6 +104,7 @@ import {
   Warning
 } from '@element-plus/icons-vue'
 import { userStore } from '../store/user'
+import ParticleField from '../components/ParticleField.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -112,6 +121,58 @@ const menus = [
 ]
 
 const visibleMenus = computed(() => menus.filter(m => userStore.has(m.perm)))
+
+// sliding active pill behind the current nav item
+const navRef = ref(null)
+const itemEls = new Map()
+const pillStyle = ref({ opacity: 0, height: '0px', transform: 'translateY(0px)' })
+let pillRaf = 0
+let navRo = null
+function setNavItem(el, path) {
+  if (el) itemEls.set(path, el.$el || el)
+  else itemEls.delete(path)
+}
+function updatePill() {
+  if (pillRaf) return
+  pillRaf = requestAnimationFrame(() => {
+    pillRaf = 0
+    const el = itemEls.get(route.path)
+    if (!el) {
+      pillStyle.value = { ...pillStyle.value, opacity: 0 }
+      return
+    }
+    pillStyle.value = {
+      opacity: 1,
+      height: `${el.offsetHeight}px`,
+      transform: `translateY(${el.offsetTop}px)`
+    }
+  })
+}
+watch(() => route.path, () => nextTick(updatePill))
+watch(visibleMenus, () => nextTick(updatePill))
+
+// top route progress bar
+const progress = ref(0)
+const progressOn = ref(false)
+let progTimer = 0
+let progReset = 0
+function startProgress() {
+  clearTimeout(progTimer)
+  clearTimeout(progReset)
+  progressOn.value = true
+  progress.value = 0.08
+  requestAnimationFrame(() => {
+    progress.value = 0.6
+  })
+  progTimer = setTimeout(() => {
+    progress.value = 1
+  }, 380)
+  progReset = setTimeout(() => {
+    progressOn.value = false
+    progress.value = 0
+  }, 820)
+}
+watch(() => route.fullPath, startProgress)
 
 const currentMenu = computed(() => menus.find(m => m.path === route.path))
 const currentTitle = computed(() => route.meta.title || currentMenu.value?.title || '')
@@ -135,9 +196,18 @@ onMounted(() => {
   clockTimer = setInterval(() => {
     now.value = new Date()
   }, 1000)
+  nextTick(updatePill)
+  if (typeof ResizeObserver !== 'undefined' && navRef.value) {
+    navRo = new ResizeObserver(updatePill)
+    navRo.observe(navRef.value)
+  }
 })
 onBeforeUnmount(() => {
   if (clockTimer) clearInterval(clockTimer)
+  if (pillRaf) cancelAnimationFrame(pillRaf)
+  if (navRo) navRo.disconnect()
+  clearTimeout(progTimer)
+  clearTimeout(progReset)
 })
 
 // cursor spotlight
@@ -167,6 +237,25 @@ async function handleLogout() {
   height: 100vh;
   overflow: hidden;
 }
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  transform-origin: left center;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5);
+  background-size: 300% 100%;
+  box-shadow: 0 0 14px rgba(99, 102, 241, 0.65);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+.route-progress.on {
+  opacity: 1;
+  animation: gradientMove 1.4s linear infinite;
+}
 
 /* ---------- ambient orbs ---------- */
 .bg-orbs {
@@ -175,6 +264,21 @@ async function handleLogout() {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+}
+.particles-light {
+  opacity: 0.6;
+}
+.mesh {
+  position: absolute;
+  width: 920px;
+  height: 920px;
+  right: -260px;
+  top: -320px;
+  border-radius: 50%;
+  background: conic-gradient(from 140deg, transparent 0 52%, rgba(99, 102, 241, 0.16), rgba(6, 182, 212, 0.15), rgba(168, 85, 247, 0.13), transparent 100%);
+  filter: blur(64px);
+  opacity: 0.85;
+  animation: spinSlow 46s linear infinite;
 }
 .orb {
   position: absolute;
@@ -208,6 +312,15 @@ async function handleLogout() {
   opacity: 0.28;
   animation: drift3 26s ease-in-out infinite alternate;
 }
+.orb-4 {
+  width: 380px;
+  height: 380px;
+  right: 24%;
+  bottom: 4%;
+  background: radial-gradient(circle, #f472b6, transparent 65%);
+  opacity: 0.22;
+  animation: drift4 28s ease-in-out infinite alternate;
+}
 .grid {
   position: absolute;
   inset: 0;
@@ -216,6 +329,7 @@ async function handleLogout() {
   background-size: 44px 44px;
   -webkit-mask-image: radial-gradient(ellipse 85% 62% at 50% 0%, #000 30%, transparent 78%);
   mask-image: radial-gradient(ellipse 85% 62% at 50% 0%, #000 30%, transparent 78%);
+  animation: gridPan 26s linear infinite;
 }
 
 /* ---------- sidebar ---------- */
@@ -297,8 +411,23 @@ async function handleLogout() {
 .nav::-webkit-scrollbar {
   width: 0;
 }
+.nav-pill {
+  position: absolute;
+  left: 0;
+  right: 2px;
+  top: 0;
+  z-index: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  background: linear-gradient(120deg, rgba(79, 70, 229, 0.95), rgba(124, 58, 237, 0.86) 60%, rgba(6, 182, 212, 0.78));
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.42s cubic-bezier(0.34, 1.26, 0.64, 1), height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.25s ease;
+  will-change: transform;
+}
 .nav-item {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -316,8 +445,6 @@ async function handleLogout() {
 }
 .nav-item.active {
   color: #fff;
-  background: linear-gradient(120deg, rgba(79, 70, 229, 0.95), rgba(124, 58, 237, 0.86) 60%, rgba(6, 182, 212, 0.78));
-  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .nav-item.active::before {
   content: '';
@@ -339,13 +466,15 @@ async function handleLogout() {
   place-items: center;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.06);
-  transition: background 0.22s ease;
+  transition: background 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .nav-item:hover .nav-icon {
   background: rgba(255, 255, 255, 0.12);
+  transform: scale(1.08) rotate(-4deg);
 }
 .nav-item.active .nav-icon {
   background: rgba(255, 255, 255, 0.2);
+  animation: navPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .nav-text {
   white-space: nowrap;
@@ -433,6 +562,23 @@ async function handleLogout() {
   letter-spacing: -0.01em;
   color: #0f172a;
 }
+.title-swap-enter-active {
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.26s ease;
+}
+.title-swap-leave-active {
+  transition: opacity 0.12s ease, transform 0.12s ease, filter 0.12s ease;
+}
+.title-swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(4px);
+}
+.title-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+  filter: blur(3px);
+}
 .page-head p {
   margin: 0;
   font-size: 13px;
@@ -475,6 +621,7 @@ async function handleLogout() {
   backdrop-filter: blur(12px);
 }
 .avatar {
+  position: relative;
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
@@ -486,6 +633,15 @@ async function handleLogout() {
   font-size: 14px;
   background: var(--grad);
   box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.65);
+}
+.avatar::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(99, 102, 241, 0.55);
+  animation: ringPulse 2.8s ease-out infinite;
+  pointer-events: none;
 }
 .user-meta {
   display: flex;
@@ -540,7 +696,8 @@ async function handleLogout() {
   z-index: 0;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(420px circle at var(--mx) var(--my), rgba(99, 102, 241, 0.1), transparent 65%);
+  background: radial-gradient(520px circle at var(--mx) var(--my), rgba(99, 102, 241, 0.14), transparent 60%),
+    radial-gradient(240px circle at var(--mx) var(--my), rgba(6, 182, 212, 0.12), transparent 65%);
   transition: opacity 0.3s ease;
 }
 .main > :not(.spotlight) {
@@ -550,18 +707,21 @@ async function handleLogout() {
 
 /* page transition */
 .page-enter-active {
-  transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.4s ease;
 }
 .page-leave-active {
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.16s ease, transform 0.16s ease, filter 0.16s ease;
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(14px) scale(0.995);
+  transform: translateY(22px) scale(0.97);
+  filter: blur(8px);
 }
 .page-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateY(-10px) scale(1.015);
+  filter: blur(6px);
 }
 
 /* ---------- responsive ---------- */

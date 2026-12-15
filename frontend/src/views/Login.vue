@@ -1,12 +1,17 @@
 <template>
-  <div class="login-page">
+  <div class="login-page" @mousemove="onPageMove">
     <!-- ambient -->
     <div class="aurora" aria-hidden="true">
+      <ParticleField variant="dark" class="particle-field" />
       <i class="blob b1" />
       <i class="blob b2" />
       <i class="blob b3" />
+      <i class="band band-a" />
+      <i class="band band-b" />
       <i class="grid" />
+      <i class="vignette" />
     </div>
+    <div class="cursor-glow" aria-hidden="true" />
 
     <!-- left: brand hero -->
     <section class="hero">
@@ -20,11 +25,11 @@
 
       <div class="hero-copy">
         <h1>
-          实验室设备
+          <span class="line l1">实验室设备</span>
           <br />
-          <span class="grad">借用与维修</span>
+          <span class="line l2 grad">借用与维修</span>
           <br />
-          管理系统
+          <span class="line l3">管理系统</span>
         </h1>
         <p class="sub">从借用申请、审批流转到维修派单与 RBAC 权限控制，一个界面看清整套流程。</p>
 
@@ -77,10 +82,10 @@
                 </linearGradient>
               </defs>
               <circle cx="60" cy="60" r="48" class="ring-bg" />
-              <circle cx="60" cy="60" r="48" class="ring-fg" />
+              <circle cx="60" cy="60" r="48" class="ring-fg" :style="{ strokeDashoffset: ringOffset }" />
             </svg>
             <div class="v-value">
-              <strong>92</strong><small>%</small>
+              <strong>{{ pct }}</strong><small>%</small>
             </div>
           </div>
           <div class="v-bars">
@@ -114,7 +119,7 @@
 
     <!-- right: login card -->
     <section class="form-side">
-      <div class="login-card">
+      <div class="login-card" @mousemove="onCardMove" @mouseleave="onCardLeave">
         <div class="card-head">
           <span class="eyebrow">WELCOME BACK</span>
           <h2>登录</h2>
@@ -181,11 +186,12 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowRight, Lock, User } from '@element-plus/icons-vue'
 import { userStore } from '../store/user'
+import ParticleField from '../components/ParticleField.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -202,6 +208,61 @@ const accounts = [
 ]
 
 const barHeights = [34, 52, 40, 68, 58, 88, 72]
+
+// animated ring value 0 -> 92
+const pct = ref(0)
+const ringOffset = computed(() => (301.6 * (1 - pct.value / 100)).toFixed(1))
+let pctRaf = 0
+
+onMounted(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduce) {
+    pct.value = 92
+    return
+  }
+  const start = performance.now()
+  const dur = 1600
+  const tick = (now) => {
+    const p = Math.min(1, (now - start) / dur)
+    const eased = 1 - Math.pow(1 - p, 3)
+    pct.value = Math.round(eased * 92)
+    if (p < 1) pctRaf = requestAnimationFrame(tick)
+  }
+  pctRaf = requestAnimationFrame(tick)
+})
+
+onBeforeUnmount(() => cancelAnimationFrame(pctRaf))
+
+// page cursor glow
+let moveRaf = 0
+function onPageMove(e) {
+  if (moveRaf) return
+  moveRaf = requestAnimationFrame(() => {
+    moveRaf = 0
+    const el = e.currentTarget
+    el.style.setProperty('--mx', `${e.clientX}px`)
+    el.style.setProperty('--my', `${e.clientY}px`)
+  })
+}
+
+// 3D card tilt + glare
+function onCardMove(e) {
+  const el = e.currentTarget
+  const r = el.getBoundingClientRect()
+  const px = (e.clientX - r.left) / r.width
+  const py = (e.clientY - r.top) / r.height
+  el.style.setProperty('--ry', `${((px - 0.5) * 9).toFixed(2)}deg`)
+  el.style.setProperty('--rx', `${((0.5 - py) * 9).toFixed(2)}deg`)
+  el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`)
+  el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`)
+}
+function onCardLeave(e) {
+  const el = e.currentTarget
+  el.style.setProperty('--rx', '0deg')
+  el.style.setProperty('--ry', '0deg')
+  el.style.setProperty('--gx', '50%')
+  el.style.setProperty('--gy', '25%')
+}
 
 function fill(acc) {
   form.username = acc.username
@@ -234,6 +295,8 @@ async function handleLogin() {
   overflow: hidden;
   background: #060a18;
   color: #fff;
+  --mx: 60%;
+  --my: 30%;
 }
 
 /* ambient background */
@@ -243,6 +306,40 @@ async function handleLogin() {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+}
+.particle-field {
+  position: absolute;
+  inset: 0;
+  opacity: 0.85;
+}
+.cursor-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(560px circle at var(--mx) var(--my), rgba(99, 102, 241, 0.22), transparent 65%),
+    radial-gradient(260px circle at var(--mx) var(--my), rgba(34, 211, 238, 0.14), transparent 60%);
+}
+.band {
+  position: absolute;
+  width: 960px;
+  height: 300px;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.32;
+  mix-blend-mode: screen;
+}
+.band-a {
+  top: 6%;
+  left: -22%;
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0), rgba(99, 102, 241, 0.85), rgba(34, 211, 238, 0.65), rgba(168, 85, 247, 0));
+  animation: bandA 15s ease-in-out infinite alternate;
+}
+.band-b {
+  right: -26%;
+  bottom: 2%;
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0), rgba(168, 85, 247, 0.75), rgba(34, 211, 238, 0.55), rgba(99, 102, 241, 0));
+  animation: bandB 19s ease-in-out 2s infinite alternate;
 }
 .blob {
   position: absolute;
@@ -281,6 +378,12 @@ async function handleLogin() {
   background-size: 52px 52px;
   -webkit-mask-image: radial-gradient(ellipse 90% 70% at 40% 30%, #000 20%, transparent 80%);
   mask-image: radial-gradient(ellipse 90% 70% at 40% 30%, #000 20%, transparent 80%);
+  animation: gridPan 26s linear infinite;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(3, 6, 18, 0.72) 100%);
 }
 
 /* ---------- hero ---------- */
@@ -353,6 +456,7 @@ async function handleLogin() {
   padding: 44px 0;
   max-width: 520px;
   animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  position: relative;
 }
 .hero-copy h1 {
   margin: 0;
@@ -369,6 +473,20 @@ async function handleLogin() {
   color: transparent;
   animation: gradientMove 6s ease infinite;
 }
+.line {
+  display: inline-block;
+  animation: lineIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, filter;
+}
+.line.l1 {
+  animation-delay: 0.12s;
+}
+.line.l2 {
+  animation: lineIn 0.85s 0.28s cubic-bezier(0.22, 1, 0.36, 1) both, gradientMove 5s ease infinite;
+}
+.line.l3 {
+  animation-delay: 0.44s;
+}
 .sub {
   margin: 18px 0 0;
   max-width: 440px;
@@ -384,6 +502,8 @@ async function handleLogin() {
   display: grid;
   gap: 12px;
   max-width: 460px;
+  position: relative;
+  z-index: 1;
 }
 .features li {
   display: flex;
@@ -394,11 +514,25 @@ async function handleLogin() {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.07);
   transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+  animation: itemIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.features li:nth-child(1) {
+  animation-delay: 0.34s;
+}
+.features li:nth-child(2) {
+  animation-delay: 0.44s;
+}
+.features li:nth-child(3) {
+  animation-delay: 0.54s;
+}
+.features li:nth-child(4) {
+  animation-delay: 0.64s;
 }
 .features li:hover {
   transform: translateX(4px);
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(165, 180, 252, 0.3);
+  box-shadow: 0 12px 26px -18px rgba(99, 102, 241, 0.8);
 }
 .idx {
   flex: 0 0 auto;
@@ -498,10 +632,29 @@ async function handleLogin() {
   height: 104px;
   margin: 2px auto 10px;
 }
+.v-ring::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, rgba(129, 140, 248, 0.55), rgba(34, 211, 238, 0.65), transparent);
+  filter: blur(10px);
+  animation: spinSlow 7s linear infinite;
+}
+.v-ring::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(165, 180, 252, 0.28);
+  animation: spinSlow 18s linear infinite reverse;
+}
 .v-ring svg {
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
+  position: relative;
+  z-index: 1;
 }
 .ring-bg {
   fill: none;
@@ -514,7 +667,6 @@ async function handleLogin() {
   stroke-width: 8;
   stroke-linecap: round;
   stroke-dasharray: 301.6;
-  stroke-dashoffset: 24.1;
   filter: drop-shadow(0 0 6px rgba(129, 140, 248, 0.7));
 }
 .v-value {
@@ -525,6 +677,8 @@ async function handleLogin() {
   justify-content: center;
   gap: 1px;
   color: #fff;
+  z-index: 2;
+  text-shadow: 0 0 18px rgba(129, 140, 248, 0.75);
 }
 .v-value strong {
   font-size: 26px;
@@ -561,6 +715,11 @@ async function handleLogin() {
   padding: 8px 12px;
   border-radius: 14px;
   white-space: nowrap;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.v-chip:hover {
+  border-color: rgba(165, 180, 252, 0.45);
+  box-shadow: 0 18px 40px -20px rgba(99, 102, 241, 0.9);
 }
 .v-chip b {
   display: block;
@@ -616,6 +775,7 @@ async function handleLogin() {
   background: rgba(255, 255, 255, 0.02);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+  animation: fadeUp 0.65s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .login-card {
   position: relative;
@@ -628,7 +788,34 @@ async function handleLogin() {
   border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
   overflow: hidden;
-  animation: fadeUp 0.55s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  will-change: transform;
+  --gx: 50%;
+  --gy: 25%;
+  --rx: 0deg;
+  --ry: 0deg;
+}
+.login-card:hover {
+  transition: transform 0.08s linear, box-shadow 0.35s ease;
+  box-shadow: 0 46px 100px -30px rgba(0, 0, 0, 0.75), 0 0 70px -20px rgba(99, 102, 241, 0.45);
+}
+.login-card > * {
+  position: relative;
+  z-index: 1;
+}
+.login-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(360px circle at var(--gx) var(--gy), rgba(129, 140, 248, 0.24), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.login-card:hover::after {
+  opacity: 1;
 }
 .login-card::before {
   content: '';
@@ -637,7 +824,10 @@ async function handleLogin() {
   right: 0;
   top: 0;
   height: 3px;
-  background: var(--grad);
+  z-index: 2;
+  background: linear-gradient(90deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5);
+  background-size: 300% 100%;
+  animation: gradientMove 4s ease infinite;
 }
 .card-head {
   margin-bottom: 18px;
@@ -687,6 +877,8 @@ async function handleLogin() {
 }
 
 .submit-btn {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: 48px;
   margin-top: 6px;
@@ -698,6 +890,18 @@ async function handleLogin() {
   align-items: center;
   justify-content: center;
   gap: 6px;
+}
+.submit-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -45%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-20deg);
+  animation: btnShine 4.6s ease-in-out infinite;
+  pointer-events: none;
 }
 .submit-btn :deep(.btn-arrow) {
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
@@ -750,6 +954,12 @@ async function handleLogin() {
   border-color: rgba(99, 102, 241, 0.55);
   box-shadow: 0 8px 18px -10px rgba(79, 70, 229, 0.45);
 }
+.account:hover .a-avatar {
+  transform: scale(1.1) rotate(-6deg);
+}
+.account:active {
+  transform: translateY(0) scale(0.98);
+}
 .account.active {
   border-color: #6366f1;
   background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(6, 182, 212, 0.06));
@@ -765,6 +975,7 @@ async function handleLogin() {
   color: #fff;
   font-size: 12px;
   font-weight: 700;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .a-meta {
   display: flex;
@@ -829,6 +1040,33 @@ async function handleLogin() {
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes lineIn {
+  0% { opacity: 0; transform: translateY(26px) scale(0.94); filter: blur(10px); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes itemIn {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes bandA {
+  0% { transform: translate(-60px, 0) rotate(-18deg) scale(1); }
+  100% { transform: translate(90px, 46px) rotate(-12deg) scale(1.08); }
+}
+@keyframes bandB {
+  0% { transform: translate(40px, 0) rotate(16deg) scale(1); }
+  100% { transform: translate(-70px, -50px) rotate(10deg) scale(1.1); }
+}
+@keyframes gridPan {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 52px 52px, 52px 52px; }
+}
+@keyframes spinSlow {
+  to { transform: rotate(360deg); }
+}
+@keyframes btnShine {
+  0%, 55% { left: -45%; }
+  90%, 100% { left: 130%; }
 }
 
 /* ---------- responsive ---------- */

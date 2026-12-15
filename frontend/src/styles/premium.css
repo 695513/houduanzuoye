@@ -92,8 +92,81 @@ body {
   50% { transform: translateY(-8px); }
 }
 
+@keyframes drift4 {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-60px, -40px) scale(1.12); }
+}
+
+@keyframes spinSlow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gridPan {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 44px 44px, 44px 44px; }
+}
+
+@keyframes navPop {
+  0% { transform: scale(0.72) rotate(-10deg); }
+  60% { transform: scale(1.12) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes ringPulse {
+  0% { transform: scale(0.92); opacity: 0.85; }
+  70% { transform: scale(1.28); opacity: 0; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+
+@keyframes rowIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes btnSweep {
+  0% { left: -60%; }
+  100% { left: 140%; }
+}
+
+@keyframes borderSpin {
+  to { --card-angle: 360deg; }
+}
+
+@keyframes cardSheen {
+  0% { left: -70%; opacity: 0; }
+  15% { opacity: 1; }
+  100% { left: 140%; opacity: 0; }
+}
+
+@keyframes dialogIn {
+  from { opacity: 0; transform: translateY(24px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes activeGlow {
+  0%, 100% { box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.6); }
+  50% { box-shadow: 0 8px 22px -4px rgba(79, 70, 229, 0.9), 0 0 0 4px rgba(79, 70, 229, 0.14); }
+}
+
+@property --card-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* ---------------- Particle canvas ---------------- */
+.particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
 /* ---------------- Cards ---------------- */
 .el-card {
+  position: relative;
   background: rgba(255, 255, 255, 0.72) !important;
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
@@ -107,6 +180,50 @@ body {
 
 .el-card:hover {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 26px 54px -28px rgba(79, 70, 229, 0.42) !important;
+}
+
+.el-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--card-angle),
+    rgba(79, 70, 229, 0),
+    rgba(79, 70, 229, 0.6),
+    rgba(6, 182, 212, 0.6),
+    rgba(168, 85, 247, 0.5),
+    rgba(79, 70, 229, 0)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  animation: borderSpin 6s linear infinite;
+}
+
+.el-card:hover::before {
+  opacity: 1;
+}
+
+.el-card::after {
+  content: "";
+  position: absolute;
+  top: -40%;
+  bottom: -40%;
+  left: -70%;
+  width: 42%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-18deg);
+  opacity: 0;
+  animation: cardSheen 1.25s ease-out 0.32s both;
 }
 
 .el-card__body {
@@ -123,14 +240,37 @@ body {
 
 .el-button--primary {
   --el-button-bg-color: transparent;
-  background: var(--grad) !important;
+  background: linear-gradient(120deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5) !important;
+  background-size: 260% 100% !important;
   border-color: transparent !important;
   box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.55);
+  position: relative;
+  overflow: hidden;
+  animation: gradientMove 6s ease infinite;
+}
+
+.el-button--primary:not(.is-link)::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.el-button--primary:not(.is-link):hover::after {
+  animation: btnSweep 0.9s ease;
+  opacity: 1;
 }
 
 .el-button--primary:hover,
 .el-button--primary:focus {
-  background: var(--grad) !important;
+  background: linear-gradient(120deg, #4f46e5, #7c3aed, #06b6d4, #4f46e5) !important;
+  background-size: 260% 100% !important;
   border-color: transparent !important;
   filter: brightness(1.07) saturate(1.05);
   transform: translateY(-1px);
@@ -156,6 +296,11 @@ body {
   border-color: transparent !important;
   filter: none !important;
   transform: none !important;
+  animation: none;
+}
+
+.el-button.is-link.el-button--primary::after {
+  display: none;
 }
 
 .el-button.is-link.el-button--primary:hover {
@@ -264,6 +409,20 @@ body {
   color: var(--muted);
 }
 
+/* staggered row entrance */
+.el-table__body tr td.el-table__cell {
+  animation: rowIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.el-table__body tr:nth-child(1) td.el-table__cell { animation-delay: 0.02s; }
+.el-table__body tr:nth-child(2) td.el-table__cell { animation-delay: 0.06s; }
+.el-table__body tr:nth-child(3) td.el-table__cell { animation-delay: 0.1s; }
+.el-table__body tr:nth-child(4) td.el-table__cell { animation-delay: 0.14s; }
+.el-table__body tr:nth-child(5) td.el-table__cell { animation-delay: 0.18s; }
+.el-table__body tr:nth-child(6) td.el-table__cell { animation-delay: 0.22s; }
+.el-table__body tr:nth-child(7) td.el-table__cell { animation-delay: 0.26s; }
+.el-table__body tr:nth-child(8) td.el-table__cell { animation-delay: 0.3s; }
+.el-table__body tr:nth-child(n + 9) td.el-table__cell { animation-delay: 0.34s; }
+
 /* ---------------- Tags ---------------- */
 .el-tag {
   border-radius: 999px;
@@ -296,6 +455,7 @@ body {
   background: var(--grad) !important;
   color: #fff !important;
   box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.6);
+  animation: activeGlow 2.6s ease-in-out infinite;
 }
 
 .el-pagination .el-select__wrapper {
@@ -316,6 +476,10 @@ body {
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
   box-shadow: 0 30px 80px -20px rgba(15, 23, 42, 0.45) !important;
+}
+
+.dialog-fade-enter-active .el-dialog {
+  animation: dialogIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .el-dialog__header {
@@ -385,5 +549,10 @@ body {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+  .el-card::after,
+  .el-card::before,
+  .el-button--primary::after {
+    animation: none !important;
   }
 }
