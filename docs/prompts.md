@@ -33,7 +33,7 @@
 
 ### 3. 两套状态机（对应 `module/borrow/entity/BorrowStatus.java`、`module/repair/entity/RepairStatus.java`）
 
-> 借用单有 7 个状态：PENDING/APPROVED/REJECTED/BORROWED/RETURNED/CANCELLED/OVERDUE。
+> 借用单有 8 个状态：PENDING/APPROVED/REJECTED/BORROWED/RETURNING/RETURNED/CANCELLED/OVERDUE。
 > 用枚举写一个 canTransferTo 方法，把允许的跳转集中在一处；Service 改状态前先校验，非法跳转抛业务异常，返回 400。
 > 维修工单 5 个状态：REPORTED/ASSIGNED/FIXED/CLOSED/CANCELLED，同样的写法。
 > 注意：借用提交成功后设备要变成 BORROWED，驳回/撤销要变回 AVAILABLE，归还也要变回 AVAILABLE。
@@ -58,7 +58,7 @@
 ## 三、没有让 AI 做的部分
 
 - 数据库表结构、索引、外键、种子数据（自己按业务画的 ER 图）
-- 权限矩阵（4 个角色 × 35 个权限，自己逐条对业务定的）
+- 权限矩阵（4 个角色 × 36 个权限，自己逐条对业务定的）
 - 状态机的业务规则（哪一步谁来做、什么情况算非法）
 - 全部单元测试的断言内容（AI 只给了测试模板）
 - 演示脚本与答辩问答（自己按评分表整理的）

@@ -17,7 +17,7 @@ INSERT INTO sys_role (id, role_code, role_name, description, sort_order) VALUES
 (4, 'STUDENT',     '学生',         '查询设备、申请借用、报修',           4);
 
 -- -------------------------------------------------------------
--- 权限：34 个，细到接口/操作级
+-- 权限：36 个，细到接口/操作级
 -- -------------------------------------------------------------
 INSERT INTO sys_permission (id, perm_code, perm_name, perm_type, sort_order) VALUES
 (1,  'device:list',      '查看设备',     'API', 10),
@@ -102,7 +102,7 @@ INSERT INTO category (id, name, description) VALUES
 (3, '离心分离',   '样品离心、分离');
 
 INSERT INTO device (id, asset_no, name, model, location, category_id, status, remark) VALUES
-(1, 'MIC-001', '生物显微镜',       'Nikon Eclipse E100', 'A-101', 1, 'AVAILABLE', NULL),
+(1, 'MIC-001', '生物显微镜',       'Nikon Eclipse E100', 'A-101', 1, 'BORROWED',  NULL),
 (2, 'MIC-002', '生物显微镜',       'Olympus CX23',       'A-101', 1, 'REPAIRING',  '目镜模糊待修'),
 (3, 'OSC-001', '数字示波器',       'Tektronix TBS1102',  'B-203', 2, 'BORROWED',   NULL),
 (4, 'SIG-001', '函数信号发生器',   'GW Instek AFG-2105', 'B-203', 2, 'AVAILABLE',  NULL),

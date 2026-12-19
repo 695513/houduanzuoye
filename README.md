@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/JDK-21-007396?logo=openjdk&logoColor=white" alt="JDK" />
   <img src="https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white" alt="MySQL" />
   <img src="https://img.shields.io/badge/Vue-3-42B883?logo=vuedotjs&logoColor=white" alt="Vue" />
-  <img src="https://img.shields.io/badge/tests-104%20passed-brightgreen" alt="tests" />
+  <img src="https://img.shields.io/badge/tests-127%20passed-brightgreen" alt="tests" />
 <img src="https://img.shields.io/badge/service%20coverage-77.5%25-brightgreen" alt="coverage" />
   <img src="https://img.shields.io/badge/PRs-7%20merged-blue" alt="PRs" />
 </p>
@@ -17,7 +17,7 @@
 
 ## 目录
 
-- [0. 先看这六点](#0-先看这六点)
+- [0. 先看这七点](#0-先看这七点)
 - [1. 项目简介](#1-项目简介)
 - [2. 团队与分工表](#2-团队与分工表)
 - [3. 技术栈](#3-技术栈)
@@ -38,7 +38,7 @@
 
 如果只看一分钟，这七件事是这个项目跟"能跑就行"的区别：
 
-1. **退出登录是真的退出**。JWT 负载里带 `token_version`，退出 / 禁用 / 改角色权限后版本号 +1，旧 Token 下一次请求就是 401，而不是前端删掉 localStorage 装作退出。
+1. **退出登录是真的退出**。JWT 负载里带 `token_version`，退出 / 禁用后版本号 +1，旧 Token 下一次请求就是 401，而不是前端删掉 localStorage 装作退出；角色权限每次请求都从库里实时装载，管理员改权限后下一次请求立即生效。
 2. **权限在后端拦住**。36 个接口级权限码，`@PreAuthorize("hasAuthority('borrow:approve')")` 校验；用 Postman 绕过前端直接调，照样 403。
 3. **改 id 越不了权**。学生撤销别人的借用单会被 Service 的归属校验拦下，返回 403，不是"前端藏了按钮"。
 4. **状态机有唯一出口**。借用 8 态、维修 5 态的合法跳转集中在枚举的 `canTransferTo`，非法跳转统一 400，新增状态只改一处。
@@ -369,7 +369,7 @@ mvn test
 
 ## 14. AI 使用说明与核心 prompt
 
-使用的工具、涉及模块、每条核心 prompt 的原文以及 AI 输出被本人改动的地方，集中写在 [`docs/prompts.md`](docs/prompts.md)，共计 4 条 prompt，分别对应认证与 JWT、RBAC 权限校验、状态机与业务流转、前端页面与联调。
+使用的工具、涉及模块、每条核心 prompt 的原文以及 AI 输出被本人改动的地方，集中写在 [`docs/prompts.md`](docs/prompts.md)，共计 5 条 prompt，分别对应认证与 JWT、RBAC 权限校验、状态机与业务流转、前端页面与联调、续借与操作日志审计。
 
 概括：AI 用于生成模板代码与查资料；凡涉及业务规则、权限边界、状态机跳转的部分都经逐段调整，并配有对应单元测试。
 
