@@ -58,6 +58,12 @@
         </div>
 
         <div class="top-right">
+          <nav class="demo-switch" aria-label="演示切换">
+            <a href="/backend-console.html">后端接口台</a>
+            <a href="/demo-console.html">演示台（详细版）</a>
+            <a href="http://localhost:8080/swagger-ui/index.html" target="_blank" rel="noopener">原生 Swagger</a>
+            <a href="/coverage.png" target="_blank" rel="noopener">覆盖率</a>
+          </nav>
           <div class="clock" aria-hidden="true">
             <span class="clock-day">{{ clockDate }}</span>
             <span class="clock-time">{{ clockTime }}</span>
@@ -214,12 +220,15 @@ onBeforeUnmount(() => {
 let rafId = 0
 function onMove(e) {
   if (rafId) return
+  const el = e.currentTarget
+  const x = e.clientX
+  const y = e.clientY
   rafId = requestAnimationFrame(() => {
     rafId = 0
-    const el = e.currentTarget
+    if (!el) return
     const r = el.getBoundingClientRect()
-    el.style.setProperty('--mx', `${e.clientX - r.left}px`)
-    el.style.setProperty('--my', `${e.clientY - r.top}px`)
+    el.style.setProperty('--mx', `${x - r.left}px`)
+    el.style.setProperty('--my', `${y - r.top}px`)
   })
 }
 
@@ -590,6 +599,28 @@ async function handleLogout() {
   align-items: center;
   gap: 16px;
   flex: 0 0 auto;
+}
+.demo-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.demo-switch a {
+  font-size: 11.5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.65);
+  color: #334155;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -12px rgba(15, 23, 42, 0.35);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.demo-switch a:hover {
+  border-color: rgba(99, 102, 241, 0.55);
+  background: rgba(255, 255, 255, 0.95);
+  color: #1e1b4b;
 }
 .clock {
   display: flex;

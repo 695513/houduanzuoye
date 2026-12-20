@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>后端演示操作台 · 实验室设备借用与维修系统</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #070b16;
+    --panel: rgba(255,255,255,.045);
+    --line: rgba(255,255,255,.09);
+    --text: #e8ecfa;
+    --muted: #93a0c5;
+    --accent: #7c5cff;
+    --accent2: #38bdf8;
+    --ok: #58e08f;
+    --bad: #ff8a8a;
+    --warn: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1000px 560px at 6% -12%, rgba(88,101,242,.32), transparent 62%),
+      radial-gradient(900px 540px at 96% -6%, rgba(56,189,248,.18), transparent 60%),
+      radial-gradient(800px 620px at 50% 112%, rgba(124,92,255,.14), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  a { color: #9ec5ff; text-decoration: none; }
+  a:hover { color: #cfe0ff; }
+  code, pre { font-family: Consolas, "Cascadia Mono", monospace; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 18px 54px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 14px 18px; margin: 0 -18px 26px;
+    background: rgba(7,11,22,.82); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .3px; }
+  .brand .mark {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #7c5cff, #38bdf8); color: #fff; font-size: 18px; font-weight: 800;
+    box-shadow: 0 6px 20px rgba(88,101,242,.45);
+  }
+  .brand small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .navlinks { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+  .navlinks a { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; color: #c7d2f2; background: rgba(255,255,255,.03); }
+  .navlinks a:hover { border-color: rgba(124,92,255,.6); color: #fff; }
+  .navlinks a.on { border-color: rgba(124,92,255,.65); color: #fff; background: rgba(124,92,255,.16); }
+
+  .hero { margin-bottom: 22px; }
+  .hero h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: .5px; }
+  .hero h1 span { background: linear-gradient(90deg,#a58bff,#6ad1ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.75; max-width: 900px; }
+  .journey { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .journey a {
+    font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.03); color: #b9c6ea;
+  }
+  .journey a:hover { border-color: var(--accent); color: #fff; }
+
+  .tokenbar { display: flex; flex-wrap: wrap; gap: 10px; }
+  .tchip {
+    display: flex; align-items: center; gap: 8px; flex: 1 1 280px; min-width: 240px;
+    background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
+    font-size: 12px; color: var(--muted);
+  }
+  .tchip b { color: #cdd7f5; font-weight: 600; white-space: nowrap; }
+  .tchip code { color: #8ea6d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .tchip button { padding: 5px 10px; font-size: 12px; }
+  .quickbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .quickbar .label { font-size: 12.5px; color: var(--muted); }
+  .chip {
+    font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--muted); background: rgba(255,255,255,.03);
+  }
+  .chip.on { color: var(--ok); border-color: rgba(88,224,143,.4); background: rgba(88,224,143,.08); }
+  .token-hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px 20px 16px; margin-bottom: 18px; backdrop-filter: blur(10px);
+  }
+  .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 12px; }
+  .panel-head h2 { margin: 0 0 6px; font-size: 18px; }
+  .panel-head .desc { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; max-width: 760px; }
+  .panel-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+  button {
+    background: rgba(255,255,255,.07); color: var(--text); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer; font-family: inherit;
+    transition: transform .12s ease, background .12s ease, border-color .12s ease;
+  }
+  button:hover:not(:disabled) { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+  button:active { transform: translateY(0); }
+  button:disabled { opacity: .55; cursor: default; }
+  .run-all { background: linear-gradient(135deg,#7c5cff,#4f7cff); border-color: transparent; font-weight: 600; }
+  .ghost { background: transparent; }
+
+  .step { border-top: 1px solid var(--line); padding: 13px 0 10px; }
+  .step:first-child { border-top: 0; padding-top: 4px; }
+  .step-head { display: flex; align-items: flex-start; gap: 12px; }
+  .num {
+    flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(124,92,255,.18); border: 1px solid rgba(124,92,255,.45); color: #cfc4ff;
+    font-size: 13px; font-weight: 700;
+  }
+  .step-main { flex: 1; min-width: 0; }
+  .step-main h3 { margin: 2px 0 6px; font-size: 14.5px; }
+  .meta { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .meta code { color: #a8bbee; background: rgba(5,8,20,.65); padding: 2px 6px; border-radius: 6px; }
+  .method {
+    font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; color: #fff;
+    background: #2f6fd0;
+  }
+  .method.put { background: #b97a16; }
+  .method.post { background: #1e8a57; }
+  .method.none { background: #4a4f63; }
+  .note { margin: 0 0 3px; font-size: 12.8px; color: #aeb9da; line-height: 1.6; }
+  .expect { margin: 0; font-size: 12.3px; color: #8fa2d8; }
+  .step-side { display: flex; align-items: center; gap: 8px; padding-top: 2px; }
+  .badge {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.04); color: var(--muted); white-space: nowrap;
+  }
+  .badge.ok { color: var(--ok); border-color: rgba(88,224,143,.4); background: rgba(88,224,143,.10); }
+  .badge.bad { color: var(--bad); border-color: rgba(255,138,138,.4); background: rgba(255,138,138,.10); }
+  .badge.pending { color: var(--warn); border-color: rgba(255,209,102,.35); background: rgba(255,209,102,.08); }
+  .result {
+    margin: 10px 0 2px 40px; background: rgba(5,8,20,.8); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .req { font-family: Consolas, monospace; font-size: 12px; color: #8fa6d9; white-space: pre-wrap; word-break: break-all; margin-bottom: 6px; }
+  .resp { margin: 0; color: #cfe0ff; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; max-height: 260px; overflow: auto; }
+  .mini-result { margin-top: 8px; font-size: 12.5px; }
+  .mini-result.ok { color: var(--ok); }
+  .mini-result.bad { color: var(--bad); }
+
+  .docgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .doccard { background: rgba(5,8,20,.5); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .doccard h3 { margin: 0 0 8px; font-size: 14px; }
+  .doccard pre { margin: 0 0 10px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.06); border-radius: 10px; padding: 10px; font-size: 12px; color: #c8d7f5; white-space: pre-wrap; word-break: break-all; }
+  .doccard .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .doccard p { margin: 8px 0 0; color: var(--muted); font-size: 12.3px; line-height: 1.6; }
+
+  .footnote { color: var(--muted); font-size: 12.5px; line-height: 1.8; margin-top: 8px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%);
+    background: #1b2440; border: 1px solid rgba(255,255,255,.16); color: #eef2ff;
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity .25s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 720px) {
+    .topbar { flex-direction: column; align-items: flex-start; }
+    .step-head { flex-wrap: wrap; }
+    .step-side { padding-left: 40px; }
+    .result { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><span class="mark">L.</span>实验室设备借用与维修系统 <small>后端演示操作台</small></div>
+    <nav class="navlinks">
+      <a href="/">前端系统</a>
+      <a href="/backend-console.html">后端接口台</a>
+      <a href="/demo-console.html" class="on">演示台（详细版）</a>
+      <a href="http://localhost:8080/swagger-ui/index.html" target="_blank">原生 Swagger</a>
+      <a href="/coverage.png" target="_blank">覆盖率</a>
+    </nav>
+  </div>
+
+  <div class="hero">
+    <h1>后端现场验证 <span>操作台</span></h1>
+    <p>
+      点“运行”，页面会真正调用后端接口，显示 <b>请求 / HTTP 状态码 / 返回 JSON</b>，并自动打勾或打叉。
+      token 自动保存，不用手抄。先点“快速登录”选账号，上面的“验证当前账号”只验证这个账号；也可以跑“全部 22 步”。这一页的作用等同 Postman；老师看“后端有没有真的拦权限、状态机有没有拦住”，就看这里。
+    </p>
+    <div class="journey">
+      <a href="#sec-role">当前账号</a>
+      <a href="#sec-auth">一、认证</a>
+      <a href="#sec-authz">二、权限</a>
+      <a href="#sec-roles">三、角色对照</a>
+      <a href="#sec-edge">四、401 与状态机</a>
+      <a href="#sec-check">五、测试与压测</a>
+    </div>
+    <div class="tokenbar">
+      <div class="tchip" data-chip="demo"><b>演示用户</b><code>—</code><button data-copy="demo">复制</button></div>
+      <div class="tchip" data-chip="student"><b>学生 token</b><code>—</code><button data-copy="student">复制</button></div>
+      <div class="tchip" data-chip="labadmin"><b>实验室管理员</b><code>—</code><button data-copy="labadmin">复制</button></div>
+      <div class="tchip" data-chip="repairer"><b>维修员</b><code>—</code><button data-copy="repairer">复制</button></div>
+      <div class="tchip" data-chip="admin"><b>管理员 token</b><code>—</code><button data-copy="admin">复制</button></div>
+    </div>
+    <p class="token-hint">“演示用户”的 token 要在「一、认证」的 1 注册 + 2 登录跑完后才会出现；学生 / 实验室管理员 / 维修员 / 管理员点下面“快速登录”即可。</p>
+    <div class="quickbar">
+      <span class="label">快速登录并切换当前账号：</span>
+      <button data-quick="student">学生 A</button>
+      <button data-quick="labadmin">实验室管理员</button>
+      <button data-quick="repairer">维修员</button>
+      <button data-quick="admin">超级管理员</button>
+      <span class="chip" id="login-state">当前未登录</span>
+      <button class="run-all" id="run-all-22">▶ 全部 22 步（跨角色）</button>
+    </div>
+  </div>
+
+  <section class="panel" id="sec-role">
+    <div class="panel-head">
+      <div>
+        <h2 id="role-title">当前账号验证</h2>
+        <p class="desc" id="role-desc">先点上方“快速登录”选账号，再点右侧“验证当前账号”；只测这个账号能 / 不能做的接口（只读，不改数据）。</p>
+      </div>
+      <div class="panel-actions">
+        <button class="run-all" id="role-runall" disabled>▶ 先在上面选账号</button>
+      </div>
+    </div>
+    <div class="steps" id="role-steps"></div>
+  </section>
+
+  <div id="sections"></div>
+
+  <section class="panel" id="sec-check">
+    <div class="panel-head">
+      <div>
+        <h2>五、测试与并发（命令行）</h2>
+        <p class="desc">单元测试在 PowerShell 里跑，需要复制命令；下面两个按钮可以直接复制。压测会注册临时用户和设备，演示完请重置种子数据。</p>
+      </div>
+    </div>
+    <div class="docgrid">
+      <div class="doccard">
+        <h3>跑 127 个单元测试</h3>
+        <pre id="cmd-test">cd C:\Users\ljt69\Desktop\java\后端期末作业\backend
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+&amp; 'C:\Users\ljt69\.m2\wrapper\dists\apache-maven-3.9.8-bin\4fnp1ql35bgk2a0p7m31ovbgb0\apache-maven-3.9.8\bin\mvn.cmd' test</pre>
+        <div class="btns"><button data-copy-el="cmd-test">复制命令</button></div>
+        <p>看到 <code>Tests run: 127, Failures: 0, Errors: 0</code> 和 <code>BUILD SUCCESS</code> 即可。覆盖率看右上角“覆盖率截图”。</p>
+      </div>
+      <div class="doccard">
+        <h3>并发安全压测（可选）</h3>
+        <pre id="cmd-load">cd C:\Users\ljt69\Desktop\java\后端期末作业
+node scripts\loadtest\borrow-concurrency.mjs</pre>
+        <div class="btns"><button data-copy-el="cmd-load">复制命令</button></div>
+        <p>20 并发抢同一台设备只有 1 单成功、幂等重复提交返回原单号、并发审批一个成功一个 409、登录第 11 次起 429。跑完脚本会打印清理 SQL，也可以让它重置种子。</p>
+      </div>
+    </div>
+    <p class="footnote">
+      演示顺序建议：先选账号验证“当前账号”，再按 一 → 二 → 三 → 四 → 切到“前端系统”演示借用/维修流程 → 回这里复制测试命令。
+      每步只看三样：HTTP 状态码、<code>code</code>、<code>message</code>。<b>401</b> = 没登录/登录已失效，<b>403</b> = 登录了但没有权限，<b>400</b> = 状态不允许。
+    </p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  const state = {
+    demoUser: '', demoToken: '',
+    studentToken: '', adminToken: '',
+    labToken: '', repairerToken: '',
+    currentRole: null,
+  };
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 1700);
+  }
+
+  async function api(method, path, body, token) {
+    const headers = {};
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const req = { method, path, body };
+    try {
+      const res = await fetch(path, {
+        method, headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await res.text();
+      let json = null;
+      try { json = text ? JSON.parse(text) : null; } catch (e) { /* 非 JSON */ }
+      return { status: res.status, json, text, req };
+    } catch (e) {
+      return { status: 0, json: null, text: '请求失败：' + e.message, req };
+    }
+  }
+
+  const tokenFields = {
+    demo: 'demoToken', student: 'studentToken', labadmin: 'labToken', repairer: 'repairerToken', admin: 'adminToken',
+  };
+
+  function updateTokens() {
+    document.querySelectorAll('[data-chip]').forEach((chip) => {
+      const key = chip.dataset.chip;
+      const token = state[tokenFields[key]];
+      const code = chip.querySelector('code');
+      code.textContent = token ? token.slice(0, 22) + '…' : '—';
+      code.title = token || '';
+      const btn = chip.querySelector('[data-copy]');
+      if (btn) {
+        btn.textContent = token ? '复制' : '未登录';
+        btn.disabled = !token;
+        btn.title = token ? '复制 token' : '还没有 token：先跑对应的登录步骤';
+      }
+    });
+  }
+
+  async function ensureAdmin() {
+    if (state.adminToken) return;
+    const r = await api('POST', '/api/auth/login', { username: 'admin', password: 'Admin@123' });
+    if (r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token) {
+      state.adminToken = r.json.data.token;
+      updateTokens();
+      return;
+    }
+    throw new Error('管理员登录失败，无法自动操作');
+  }
+
+  async function setStudentBorrowCreate(include) {
+    await ensureAdmin();
+    const perms = await api('GET', '/api/permissions', undefined, state.adminToken);
+    if (perms.status !== 200 || !perms.json || perms.json.code !== 0) throw new Error('读取权限列表失败');
+    const bc = perms.json.data.find((p) => p.permCode === 'borrow:create');
+    const roles = await api('GET', '/api/roles', undefined, state.adminToken);
+    if (roles.status !== 200 || !roles.json || roles.json.code !== 0) throw new Error('读取角色列表失败');
+    const role = roles.json.data.find((r) => r.roleCode === 'STUDENT');
+    if (!bc || !role) throw new Error('找不到 STUDENT 角色或 borrow:create 权限');
+    let ids = role.permissionIds.slice();
+    if (include && !ids.includes(bc.id)) ids.push(bc.id);
+    if (!include) ids = ids.filter((i) => i !== bc.id);
+    const r = await api('PUT', `/api/roles/${role.id}/permissions`, { ids }, state.adminToken);
+    r.req.note = `${include ? '加回' : '去掉'} borrow:create（id=${bc.id}），提交 ${ids.length} 个权限 id`;
+    return r;
+  }
+
+  const ok = (r) => r.status >= 200 && r.status < 300 && (!r.json || r.json.code === 0);
+  const check401 = (r) => r.status === 401 && r.json && r.json.code === 1401;
+  const check403 = (r) => r.status === 403 && r.json && r.json.code === 1403;
+
+  const roleDefs = {
+    student: {
+      label: '学生 A', username: 'student', pass: 'Stu@123', tokenField: 'studentToken',
+      checks: [
+        { title: '查当前用户 /me', method: 'GET', path: '/api/auth/me', status: 200, note: '确认当前 token 对应的是 student。', expect: 'HTTP 200，返回当前用户与权限码' },
+        { title: '查用户管理', method: 'GET', path: '/api/users?page=1&size=2', status: 403, note: '学生没有 user:list。', expect: 'HTTP 403，code = 1403' },
+        { title: '撤销别人的 2 号单', method: 'PUT', path: '/api/borrows/2/cancel', status: 403, note: '有 borrow:cancel，但 Service 校验只能撤销自己的。', expect: 'HTTP 403，code = 1403' },
+        { title: '查操作日志', method: 'GET', path: '/api/logs?page=1&size=2', status: 403, note: '没有 log:list。', expect: 'HTTP 403，code = 1403' },
+        { title: '查设备台账', method: 'GET', path: '/api/devices?page=1&size=2', status: 200, note: '有 device:list，能看设备。', expect: 'HTTP 200' },
+      ],
+    },
+    labadmin: {
+      label: '实验室管理员', username: 'labadmin', pass: 'Lab@123', tokenField: 'labToken',
+      checks: [
+        { title: '查当前用户 /me', method: 'GET', path: '/api/auth/me', status: 200, note: '确认当前 token 对应的是 labadmin。', expect: 'HTTP 200，返回当前用户与权限码' },
+        { title: '查用户管理', method: 'GET', path: '/api/users?page=1&size=2', status: 403, note: '没有 user:list。', expect: 'HTTP 403，code = 1403' },
+        { title: '查全部借用单', method: 'GET', path: '/api/borrows?page=1&size=2', status: 200, note: '有 borrow:list，能审批借用。', expect: 'HTTP 200' },
+        { title: '查维修工单', method: 'GET', path: '/api/repairs?page=1&size=2', status: 200, note: '有 repair:list，能派单/验收。', expect: 'HTTP 200' },
+        { title: '查操作日志', method: 'GET', path: '/api/logs?page=1&size=2', status: 200, note: '有 log:list，能看审计日志。', expect: 'HTTP 200' },
+      ],
+    },
+    repairer: {
+      label: '维修员', username: 'repairer', pass: 'Rep@123', tokenField: 'repairerToken',
+      checks: [
+        { title: '查当前用户 /me', method: 'GET', path: '/api/auth/me', status: 200, note: '确认当前 token 对应的是 repairer。', expect: 'HTTP 200，返回当前用户与权限码' },
+        { title: '查用户管理', method: 'GET', path: '/api/users?page=1&size=2', status: 403, note: '没有 user:list。', expect: 'HTTP 403，code = 1403' },
+        { title: '查全部借用单', method: 'GET', path: '/api/borrows?page=1&size=2', status: 403, note: '没有 borrow:list。', expect: 'HTTP 403，code = 1403' },
+        { title: '查维修工单', method: 'GET', path: '/api/repairs?page=1&size=2', status: 200, note: '有 repair:list，能处理派给自己的工单。', expect: 'HTTP 200' },
+        { title: '查设备台账', method: 'GET', path: '/api/devices?page=1&size=2', status: 200, note: '有 device:list。', expect: 'HTTP 200' },
+      ],
+    },
+    admin: {
+      label: '超级管理员', username: 'admin', pass: 'Admin@123', tokenField: 'adminToken',
+      checks: [
+        { title: '查当前用户 /me', method: 'GET', path: '/api/auth/me', status: 200, note: '确认当前 token 对应的是 admin。', expect: 'HTTP 200，返回当前用户与权限码' },
+        { title: '查用户管理', method: 'GET', path: '/api/users?page=1&size=2', status: 200, note: '有 user:list。', expect: 'HTTP 200' },
+        { title: '查角色列表', method: 'GET', path: '/api/roles', status: 200, note: '有 role:list。', expect: 'HTTP 200' },
+        { title: '查权限列表', method: 'GET', path: '/api/permissions', status: 200, note: '有 permission:list。', expect: 'HTTP 200' },
+        { title: '查操作日志', method: 'GET', path: '/api/logs?page=1&size=2', status: 200, note: '有 log:list。', expect: 'HTTP 200' },
+      ],
+    },
+  };
+
+  function expectStatus(status) {
+    if (status === 403) return check403;
+    if (status === 401) return check401;
+    if (status === 200) return ok;
+    return (r) => r.status === status;
+  }
+
+  const sections = [
+    {
+      id: 'auth',
+      title: '一、认证：注册 → 登录 → 退出 → 旧 token 失效',
+      desc: '证明：登录发的是 JWT；退出是让服务端里的 token 版本 +1，旧 token 立刻失效，不是前端删缓存。',
+      steps: [
+        {
+          id: 'A1', title: '注册一个新用户', method: 'POST', path: '/api/auth/register',
+          note: '注册接口公开；新用户默认分配 STUDENT 角色。',
+          expect: 'HTTP 200，code = 0',
+          check: ok,
+          run: async () => {
+            const u = 'demo' + String(Date.now()).slice(-5);
+            state.demoUser = u;
+            return api('POST', '/api/auth/register', { username: u, password: 'Demo@123', realName: '演示用户' });
+          },
+        },
+        {
+          id: 'A2', title: '登录，拿到 JWT token', method: 'POST', path: '/api/auth/login',
+          note: 'token 会自动保存到页面顶部，不用手抄。',
+          expect: 'HTTP 200，返回 data.token',
+          check: (r) => r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token,
+          run: async () => {
+            if (!state.demoUser) throw new Error('请先执行第 1 步（注册）');
+            const r = await api('POST', '/api/auth/login', { username: state.demoUser, password: 'Demo@123' });
+            if (r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token) {
+              state.demoToken = r.json.data.token;
+              updateTokens();
+            }
+            return r;
+          },
+        },
+        {
+          id: 'A3', title: '带上 token 查 /api/auth/me', method: 'GET', path: '/api/auth/me',
+          note: '返回当前用户、角色和权限码；证明 token 里带的是身份。',
+          expect: 'HTTP 200，username 与刚注册的一致',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.username === state.demoUser,
+          run: async () => {
+            if (!state.demoToken) throw new Error('请先执行第 2 步（登录）');
+            return api('GET', '/api/auth/me', undefined, state.demoToken);
+          },
+        },
+        {
+          id: 'A4', title: '退出登录（服务端让旧 token 失效）', method: 'POST', path: '/api/auth/logout',
+          note: '注意是调用这个接口，不是 Swagger 的 Logout 按钮。',
+          expect: 'HTTP 200，code = 0',
+          check: ok,
+          run: async () => {
+            if (!state.demoToken) throw new Error('请先执行第 2 步（登录）');
+            return api('POST', '/api/auth/logout', undefined, state.demoToken);
+          },
+        },
+        {
+          id: 'A5', title: '用刚退出的旧 token 再查 /me', method: 'GET', path: '/api/auth/me',
+          note: '旧 token 没过期、也没被改，但数据库里的 token_version 变了，所以被拒。',
+          expect: 'HTTP 401，code = 1401，未登录或登录已失效',
+          check: check401,
+          run: async () => {
+            if (!state.demoToken) throw new Error('请先执行第 2 步（登录）');
+            return api('GET', '/api/auth/me', undefined, state.demoToken);
+          },
+        },
+      ],
+    },
+    {
+      id: 'authz',
+      title: '二、权限：学生 403、越权 403、改权限即时生效',
+      desc: '证明：权限在后端 @PreAuthorize 和 Service 里校验，不是前端藏按钮；权限每次请求都从数据库实时读取。',
+      emergency: true,
+      steps: [
+        {
+          id: 'B0', title: '管理员登录（admin / Admin@123）', method: 'POST', path: '/api/auth/login',
+          note: '拿一个管理员 token，后面改权限用。',
+          expect: 'HTTP 200',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'admin', password: 'Admin@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) {
+              state.adminToken = r.json.data.token;
+              updateTokens();
+            }
+            return r;
+          },
+        },
+        {
+          id: 'B1', title: '管理员查用户列表（对照）', method: 'GET', path: '/api/users?page=1&size=5',
+          note: '管理员有 user:list，所以能看到用户。',
+          expect: 'HTTP 200',
+          check: ok,
+          run: async () => {
+            if (!state.adminToken) throw new Error('请先执行 B0（管理员登录）');
+            return api('GET', '/api/users?page=1&size=5', undefined, state.adminToken);
+          },
+        },
+        {
+          id: 'B2', title: '学生登录（student / Stu@123）', method: 'POST', path: '/api/auth/login',
+          note: '换学生身份拿 token。',
+          expect: 'HTTP 200',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'student', password: 'Stu@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) {
+              state.studentToken = r.json.data.token;
+              updateTokens();
+            }
+            return r;
+          },
+        },
+        {
+          id: 'B3', title: '学生调 GET /api/users', method: 'GET', path: '/api/users?page=1&size=5',
+          note: '学生没有 user:list → 后端接口直接拒绝；前端按钮根本不会给，但这里绕过了前端。',
+          expect: 'HTTP 403，code = 1403，没有操作权限',
+          check: check403,
+          run: async () => {
+            if (!state.studentToken) throw new Error('请先执行 B2（学生登录）');
+            return api('GET', '/api/users?page=1&size=5', undefined, state.studentToken);
+          },
+        },
+        {
+          id: 'B4', title: '学生撤销 2 号借用单', method: 'PUT', path: '/api/borrows/2/cancel',
+          note: '2 号单是学生 B 的；接口权限 borrow:cancel 学生有，但 Service 校验“只能撤销自己的” → 403。',
+          expect: 'HTTP 403，code = 1403，只能撤销自己的借用单',
+          check: check403,
+          run: async () => {
+            if (!state.studentToken) throw new Error('请先执行 B2（学生登录）');
+            return api('PUT', '/api/borrows/2/cancel', undefined, state.studentToken);
+          },
+        },
+        {
+          id: 'B5', title: '管理员撤掉学生的 borrow:create', method: 'PUT', path: '/api/roles/{id}/permissions',
+          note: '用管理接口把 STUDENT 的「提交借用」权限去掉（覆盖式提交权限 id 列表）。',
+          expect: 'HTTP 200，code = 0',
+          check: ok,
+          run: async () => setStudentBorrowCreate(false),
+        },
+        {
+          id: 'B6', title: '学生用同一个 token 再提交借用', method: 'POST', path: '/api/borrows',
+          note: '不重新登录，同一个 token 立刻 403 —— 权限不是写在 token 里的。',
+          expect: 'HTTP 403，code = 1403，没有操作权限',
+          check: check403,
+          run: async () => {
+            if (!state.studentToken) throw new Error('请先执行 B2（学生登录）');
+            return api('POST', '/api/borrows', { deviceId: 4, purpose: '权限演示', borrowDays: 7 }, state.studentToken);
+          },
+        },
+        {
+          id: 'B7', title: '管理员把 borrow:create 加回来', method: 'PUT', path: '/api/roles/{id}/permissions',
+          note: '恢复 STUDENT 的提交借用权限（不恢复的话后面业务演示会点不了借用）。',
+          expect: 'HTTP 200，code = 0',
+          check: ok,
+          run: async () => setStudentBorrowCreate(true),
+        },
+        {
+          id: 'B8', title: '学生再查 /api/auth/me', method: 'GET', path: '/api/auth/me',
+          note: '权限立刻恢复，说明权限每次请求都从库里读。',
+          expect: 'HTTP 200，权限列表里重新出现 borrow:create',
+          check: (r) => r.status === 200 && r.json && r.json.data && Array.isArray(r.json.data.permissions)
+            && r.json.data.permissions.includes('borrow:create'),
+          run: async () => {
+            if (!state.studentToken) throw new Error('请先执行 B2（学生登录）');
+            return api('GET', '/api/auth/me', undefined, state.studentToken);
+          },
+        },
+      ],
+    },
+    {
+      id: 'roles',
+      title: '三、角色对照：实验室管理员 与 维修员',
+      desc: '证明：角色不同，接口权限不同；实验室管理员能看借用、维修、日志但不能看用户；维修员只能看维修单和设备，不能看借用单。每项都对比一个 200 和一个 403。',
+      steps: [
+        {
+          id: 'D1', title: '登录实验室管理员（labadmin / Lab@123）', method: 'POST', path: '/api/auth/login',
+          note: '拿实验室管理员 token；登录后顶部会保存。',
+          expect: 'HTTP 200',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'labadmin', password: 'Lab@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) { state.labToken = r.json.data.token; updateTokens(); }
+            return r;
+          },
+        },
+        {
+          id: 'D2', title: '实验室管理员查用户管理', method: 'GET', path: '/api/users?page=1&size=2',
+          note: '实验室管理员没有 user:list。',
+          expect: 'HTTP 403，code = 1403',
+          check: check403,
+          run: async () => {
+            if (!state.labToken) throw new Error('请先执行 D1（实验室管理员登录）');
+            return api('GET', '/api/users?page=1&size=2', undefined, state.labToken);
+          },
+        },
+        {
+          id: 'D3', title: '实验室管理员查全部借用单', method: 'GET', path: '/api/borrows?page=1&size=2',
+          note: '有 borrow:list，能审批借用。',
+          expect: 'HTTP 200',
+          check: ok,
+          run: async () => {
+            if (!state.labToken) throw new Error('请先执行 D1（实验室管理员登录）');
+            return api('GET', '/api/borrows?page=1&size=2', undefined, state.labToken);
+          },
+        },
+        {
+          id: 'D4', title: '登录维修员（repairer / Rep@123）', method: 'POST', path: '/api/auth/login',
+          note: '拿维修员 token。',
+          expect: 'HTTP 200',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'repairer', password: 'Rep@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) { state.repairerToken = r.json.data.token; updateTokens(); }
+            return r;
+          },
+        },
+        {
+          id: 'D5', title: '维修员查全部借用单', method: 'GET', path: '/api/borrows?page=1&size=2',
+          note: '维修员没有 borrow:list。',
+          expect: 'HTTP 403，code = 1403',
+          check: check403,
+          run: async () => {
+            if (!state.repairerToken) throw new Error('请先执行 D4（维修员登录）');
+            return api('GET', '/api/borrows?page=1&size=2', undefined, state.repairerToken);
+          },
+        },
+        {
+          id: 'D6', title: '维修员查维修工单', method: 'GET', path: '/api/repairs?page=1&size=2',
+          note: '有 repair:list，能处理派给自己的工单。',
+          expect: 'HTTP 200',
+          check: ok,
+          run: async () => {
+            if (!state.repairerToken) throw new Error('请先执行 D4（维修员登录）');
+            return api('GET', '/api/repairs?page=1&size=2', undefined, state.repairerToken);
+          },
+        },
+      ],
+    },
+    {
+      id: 'edge',
+      title: '四、边界：没登录 401、非法状态 400',
+      desc: '证明：状态机的合法跳转集中在枚举里，绕过前端直接改状态也会被后端拒绝。',
+      steps: [
+        {
+          id: 'C1', title: '不带 token 调 /api/users', method: 'GET', path: '/api/users',
+          expect: 'HTTP 401，code = 1401',
+          check: check401,
+          run: async () => api('GET', '/api/users'),
+        },
+        {
+          id: 'C2', title: '管理员审批已借出的 1 号单', method: 'PUT', path: '/api/borrows/1/approve',
+          note: '1 号单状态是 BORROWED，不能变成 APPROVED；状态机不允许。',
+          expect: 'HTTP 400，code = 1002，当前状态为 BORROWED，不能变更为 APPROVED',
+          check: (r) => r.status === 400 && r.json && r.json.code === 1002
+            && String(r.json.message || '').includes('当前状态'),
+          run: async () => {
+            await ensureAdmin();
+            return api('PUT', '/api/borrows/1/approve', undefined, state.adminToken);
+          },
+        },
+      ],
+    },
+  ];
+
+  async function execute(step, el) {
+    const badge = $('[data-badge]', el);
+    const btn = $('[data-run]', el);
+    const result = $('.result', el);
+    const reqEl = $('.req', el);
+    const respEl = $('.resp', el);
+    badge.textContent = '执行中…';
+    badge.className = 'badge pending';
+    btn.disabled = true;
+    let r;
+    try {
+      r = await step.run();
+    } catch (e) {
+      badge.textContent = '无法执行';
+      badge.className = 'badge bad';
+      result.hidden = false;
+      reqEl.textContent = '没有发出请求';
+      respEl.textContent = e.message;
+      btn.disabled = false;
+      return false;
+    }
+    btn.disabled = false;
+    const passed = !!step.check(r);
+    badge.textContent = passed ? '✓ 符合预期' : '✗ 不符合预期';
+    badge.className = 'badge ' + (passed ? 'ok' : 'bad');
+    result.hidden = false;
+    reqEl.textContent = `${r.req.method} ${r.req.path}`
+      + (r.req.body !== undefined ? `\n请求体：${JSON.stringify(r.req.body)}` : '')
+      + (r.req.note ? `\n说明：${r.req.note}` : '');
+    let pretty = r.text;
+    try { pretty = JSON.stringify(r.json, null, 2); } catch (e) { /* 保持原文 */ }
+    respEl.textContent = `HTTP ${r.status}\n${pretty || '（返回为空）'}`;
+    return passed;
+  }
+
+  function renderStep(step, n) {
+    const el = document.createElement('article');
+    el.className = 'step';
+    el.dataset.id = step.id;
+    el.innerHTML = `
+      <div class="step-head">
+        <span class="num">${n}</span>
+        <div class="step-main">
+          <h3>${esc(step.title)}</h3>
+          <div class="meta">
+            <span class="method ${step.method.toLowerCase()}">${step.method}</span>
+            <code>${esc(step.path)}</code>
+          </div>
+          ${step.note ? `<p class="note">${esc(step.note)}</p>` : ''}
+          <p class="expect">预期：${esc(step.expect)}</p>
+        </div>
+        <div class="step-side">
+          <span class="badge" data-badge>未执行</span>
+          <button data-run>运行</button>
+        </div>
+      </div>
+      <div class="result" hidden>
+        <div class="req"></div>
+        <pre class="resp"></pre>
+      </div>`;
+    $('[data-run]', el).addEventListener('click', () => execute(step, el));
+    return el;
+  }
+
+  async function runSectionSteps(sec) {
+    const panel = $('#sec-' + sec.id);
+    if (!panel) return 1;
+    for (let i = 0; i < sec.steps.length; i++) {
+      const el = $(`.step[data-id="${sec.steps[i].id}"]`, panel);
+      if (!el) continue;
+      const passed = await execute(sec.steps[i], el);
+      if (!passed) return i + 1;
+      await sleep(220);
+    }
+    return 0;
+  }
+
+  function renderSections() {
+    const host = $('#sections');
+    sections.forEach((sec) => {
+      const panel = document.createElement('section');
+      panel.className = 'panel';
+      panel.id = 'sec-' + sec.id;
+      panel.innerHTML = `
+        <div class="panel-head">
+          <div>
+            <h2>${esc(sec.title)}</h2>
+            <p class="desc">${esc(sec.desc)}</p>
+          </div>
+          <div class="panel-actions">
+            ${sec.emergency ? '<button class="ghost" data-restore>恢复学生 borrow:create</button>' : ''}
+            <button class="run-all" data-runall>▶ 一键跑完本节</button>
+          </div>
+        </div>
+        <div class="steps"></div>
+        ${sec.emergency ? '<div class="mini-result" data-restore-out></div>' : ''}`;
+      const stepsHost = $('.steps', panel);
+      sec.steps.forEach((step, i) => stepsHost.appendChild(renderStep(step, i + 1)));
+
+      $('[data-runall]', panel).addEventListener('click', async (ev) => {
+        const btn = ev.currentTarget;
+        if (btn.disabled) return;
+        btn.disabled = true;
+        const label = btn.textContent;
+        btn.textContent = '执行中…';
+        const failed = await runSectionSteps(sec);
+        if (failed) toast(`第 ${failed} 步没有通过，已停止`);
+        btn.disabled = false;
+        btn.textContent = label;
+      });
+
+      if (sec.emergency) {
+        const b = $('[data-restore]', panel);
+        const out = $('[data-restore-out]', panel);
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          b.textContent = '恢复中…';
+          try {
+            await ensureAdmin();
+            const r = await setStudentBorrowCreate(true);
+            const done = r.status === 200 && r.json && r.json.code === 0;
+            out.textContent = (done ? '✓ ' : '✗ ') + `恢复 STUDENT 的 borrow:create：HTTP ${r.status}`;
+            out.className = 'mini-result ' + (done ? 'ok' : 'bad');
+          } catch (e) {
+            out.textContent = '恢复失败：' + e.message;
+            out.className = 'mini-result bad';
+          }
+          b.disabled = false;
+          b.textContent = '恢复学生 borrow:create';
+        });
+      }
+
+      host.appendChild(panel);
+    });
+  }
+
+  function buildRoleSteps(key) {
+    const def = roleDefs[key];
+    return def.checks.map((c, i) => ({
+      id: 'R' + (i + 1),
+      title: c.title,
+      method: c.method,
+      path: c.path,
+      note: c.note,
+      expect: c.expect,
+      check: expectStatus(c.status),
+      run: () => api(c.method, c.path, undefined, state[def.tokenField]),
+    }));
+  }
+
+  function renderRolePanel() {
+    const title = $('#role-title');
+    const desc = $('#role-desc');
+    const btn = $('#role-runall');
+    const host = $('#role-steps');
+    if (!state.currentRole) {
+      title.textContent = '当前账号验证';
+      desc.textContent = '先点上方“快速登录”选账号（学生 / 实验室管理员 / 维修员 / 超级管理员），再点右侧“验证当前账号”；只测这个账号能 / 不能做的接口（只读，不改数据）。';
+      btn.disabled = true;
+      btn.textContent = '▶ 先在上面选账号';
+      btn._steps = [];
+      host.innerHTML = '';
+      return;
+    }
+    const def = roleDefs[state.currentRole];
+    title.textContent = `当前账号验证：${def.label}（${def.username}）`;
+    desc.textContent = '只验证当前账号能 / 不能做的接口；切换账号会清掉上一次结果。5 步都是只读查询，不会改数据。';
+    btn.disabled = false;
+    btn.textContent = `▶ 验证${def.label}（5 步）`;
+    host.innerHTML = '';
+    const steps = buildRoleSteps(state.currentRole);
+    steps.forEach((step, i) => host.appendChild(renderStep(step, i + 1)));
+    btn._steps = steps;
+  }
+
+  async function quickLogin(key) {
+    const def = roleDefs[key];
+    const r = await api('POST', '/api/auth/login', { username: def.username, password: def.pass });
+    if (r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token) {
+      state[def.tokenField] = r.json.data.token;
+      state.currentRole = key;
+      updateTokens();
+      const chip = $('#login-state');
+      chip.textContent = `已登录：${def.username}`;
+      chip.className = 'chip on';
+      renderRolePanel();
+      toast(`${def.username} 已登录（${def.label}）`);
+    } else {
+      toast('登录失败：' + (r.json ? r.json.message : '无响应'));
+    }
+  }
+
+  $('#role-runall').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget;
+    if (btn.disabled) return;
+    const steps = btn._steps || [];
+    if (!steps.length) { toast('先点上面的快速登录选择账号'); return; }
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '执行中…';
+    for (let i = 0; i < steps.length; i++) {
+      const el = $(`.step[data-id="${steps[i].id}"]`, $('#role-steps'));
+      const passed = await execute(steps[i], el);
+      if (!passed) { toast(`第 ${i + 1} 步没有通过，已停止`); break; }
+      await sleep(200);
+    }
+    btn.disabled = false;
+    btn.textContent = label;
+  });
+
+  async function runAll22() {
+    const btn = $('#run-all-22');
+    if (btn.disabled) return;
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '执行中…';
+    for (const sec of sections) {
+      const failed = await runSectionSteps(sec);
+      if (failed) {
+        toast(`「${sec.title}」第 ${failed} 步没有通过，已停止`);
+        break;
+      }
+    }
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+  $('#run-all-22').addEventListener('click', runAll22);
+
+  // 顶部 token 复制 & 命令复制
+  document.addEventListener('click', async (ev) => {
+    const quickBtn = ev.target.closest('[data-quick]');
+    if (quickBtn) {
+      quickBtn.disabled = true;
+      await quickLogin(quickBtn.dataset.quick);
+      quickBtn.disabled = false;
+      return;
+    }
+    const copyBtn = ev.target.closest('[data-copy]');
+    if (copyBtn) {
+      const token = state[tokenFields[copyBtn.dataset.copy]];
+      if (!token) {
+        const names = { demo: '演示用户', student: '学生', labadmin: '实验室管理员', repairer: '维修员', admin: '管理员' };
+        const hint = copyBtn.dataset.copy === 'demo'
+          ? '先跑「一、认证」的 1 注册 + 2 登录'
+          : '先点上面的“快速登录”';
+        toast(`还没有${names[copyBtn.dataset.copy] || ''} token：${hint}`);
+        return;
+      }
+      try { await navigator.clipboard.writeText(token); toast('token 已复制'); }
+      catch (e) { toast('复制失败，请手动选中'); }
+      return;
+    }
+    const elBtn = ev.target.closest('[data-copy-el]');
+    if (elBtn) {
+      const text = document.getElementById(elBtn.dataset.copyEl).textContent;
+      try { await navigator.clipboard.writeText(text); toast('命令已复制'); }
+      catch (e) { toast('复制失败，请手动选中'); }
+    }
+  });
+
+  renderSections();
+  updateTokens();
+  renderRolePanel();
+</script>
+</body>
+</html>

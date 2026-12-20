@@ -210,6 +210,16 @@ erDiagram
 
 接口清单（含权限码、错误码与分页结构）见 [`docs/接口清单.md`](docs/接口清单.md)。
 
+### 8.1 演示辅助页面（本地）
+
+前端开发服务器（`npm run dev`，5173）和后端（8080）启动后，可用以下页面做答辩演示；三页与前端系统之间可通过页面上的“演示切换”导航互相跳转：
+
+- 后端接口台：<http://localhost:5173/backend-console.html> —— Swagger UI（深色主题）+ 演示助手（快速登录自动填 token、按角色 5 步验证、认证流程、角色对照、全部 22 步）。
+- 演示台（详细版）：<http://localhost:5173/demo-console.html> —— 卡片式逐步验证，显示每一步的请求、预期和返回 JSON。
+- 原生 Swagger：<http://localhost:8080/swagger-ui/index.html>。
+
+这两个页面只是演示/自测工具，不改变后端业务接口；覆盖率截图同时放在 `frontend/public/coverage.png` 供导航查看。
+
 ## 9. 本地运行步骤
 
 环境要求：JDK 21、MySQL 8、Node 18+（前端）。目标：15 分钟内跑起来。
@@ -365,6 +375,7 @@ mvn test
 
 - 认证模块参考本人课程作业《创新作业（JWT 自学）》的实现思路，已重构为 RBAC 版本。
 - 未使用 RuoYi、JeecgBoot 等现成后台脚手架。
+- 演示辅助页面引用 Swagger UI 官方静态资源（Apache-2.0），位于 `frontend/public/swagger-ui/`，仅用于本地演示。
 
 ## 14. AI 使用说明与核心 prompt
 

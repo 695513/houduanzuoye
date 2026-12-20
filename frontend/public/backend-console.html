@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>后端接口台 · 实验室设备借用与维修系统</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/swagger-ui/swagger-ui.css" />
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #070b16;
+    --panel: rgba(255,255,255,.045);
+    --line: rgba(255,255,255,.09);
+    --text: #e8ecfa;
+    --muted: #93a0c5;
+    --accent: #7c5cff;
+    --accent2: #38bdf8;
+    --ok: #58e08f;
+    --bad: #ff8a8a;
+    --warn: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1000px 560px at 6% -12%, rgba(88,101,242,.30), transparent 62%),
+      radial-gradient(900px 540px at 96% -6%, rgba(56,189,248,.16), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  a { color: #9ec5ff; text-decoration: none; }
+  a:hover { color: #fff; }
+  code, pre { font-family: Consolas, "Cascadia Mono", monospace; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 18px 56px; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    padding: 16px 0 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .3px; }
+  .brand .mark {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #7c5cff, #38bdf8); color: #fff; font-size: 18px; font-weight: 800;
+    box-shadow: 0 6px 20px rgba(88,101,242,.45);
+  }
+  .brand small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .navlinks { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+  .navlinks a { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; color: #c7d2f2; background: rgba(255,255,255,.03); }
+  .navlinks a:hover { border-color: rgba(124,92,255,.6); }
+  .navlinks a.on { border-color: rgba(124,92,255,.65); color: #fff; background: rgba(124,92,255,.16); }
+
+  .hero { margin-bottom: 14px; }
+  .hero h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: .4px; }
+  .hero h1 span { background: linear-gradient(90deg,#a58bff,#6ad1ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; max-width: 980px; }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 16px; margin-bottom: 14px;
+  }
+  .panel h2 { margin: 0 0 6px; font-size: 15px; }
+  .panel .desc { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .btnrow:last-child { margin-bottom: 0; }
+  .more-box {
+    margin-top: 10px; border: 1px dashed rgba(255,255,255,.13); border-radius: 12px;
+    padding: 0 12px; background: rgba(255,255,255,.02);
+  }
+  .more-box > summary {
+    list-style: none; cursor: pointer; padding: 9px 2px; font-size: 12.5px; color: var(--muted);
+  }
+  .more-box > summary::-webkit-details-marker { display: none; }
+  .more-box[open] > summary { color: #cfd9f4; }
+  .more-box .btnrow { padding: 2px 0 10px; margin-bottom: 0; }
+  .label { font-size: 12.5px; color: var(--muted); }
+  .chip {
+    font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line);
+    color: var(--muted); background: rgba(255,255,255,.03);
+  }
+  .chip.on { color: var(--ok); border-color: rgba(88,224,143,.4); background: rgba(88,224,143,.08); }
+
+  button {
+    background: rgba(255,255,255,.07); color: var(--text); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 8px 13px; font-size: 13px; cursor: pointer; font-family: inherit;
+    transition: transform .12s ease, background .12s ease;
+  }
+  button:hover:not(:disabled) { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.primary { background: linear-gradient(135deg,#7c5cff,#4f7cff); border-color: transparent; font-weight: 600; }
+  button.ghost { background: transparent; }
+
+  /* ===== 验证结果 ===== */
+  .results-box {
+    margin-top: 12px; border: 1px solid var(--line); border-radius: 12px;
+    background: rgba(5,8,20,.35); padding: 0 12px 2px;
+  }
+  .results-box > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px;
+    padding: 10px 2px; font-size: 13px; font-weight: 600; color: #dbe3f7; user-select: none;
+  }
+  .results-box > summary::-webkit-details-marker { display: none; }
+  .results-box > summary .fold-hint { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .results-box[open] > summary .fold-hint::before { content: "▴ "; }
+  .results-box:not([open]) > summary .fold-hint::before { content: "▾ "; }
+  .res-mini { font-weight: 400; font-size: 12px; color: var(--muted); }
+  #results { margin-top: 2px; }
+  .res-group { border: 1px solid var(--line); border-radius: 12px; background: rgba(5,8,20,.55); margin-bottom: 10px; overflow: hidden; }
+  .res-head { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; background: rgba(255,255,255,.035); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .res-sum { font-size: 12px; color: var(--muted); }
+  .res-sum.ok { color: var(--ok); }
+  .res-sum.bad { color: var(--bad); }
+  .res-item { border-top: 1px solid rgba(255,255,255,.05); }
+  .res-item:first-of-type { border-top: 0; }
+  .res-item summary { list-style: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; cursor: pointer; font-size: 12.5px; }
+  .res-item summary::-webkit-details-marker { display: none; }
+  .res-item summary:hover { background: rgba(255,255,255,.03); }
+  .res-item .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+  .res-item.ok .badge { color: var(--ok); border-color: rgba(88,224,143,.4); background: rgba(88,224,143,.08); }
+  .res-item.bad .badge { color: var(--bad); border-color: rgba(255,138,138,.4); background: rgba(255,138,138,.08); }
+  .res-item .rid { color: #9fb0db; font-family: Consolas, monospace; }
+  .res-item .rtitle { color: #e3e9fb; }
+  .res-item code { color: #8fa6d9; background: rgba(0,0,0,.3); padding: 2px 6px; border-radius: 6px; font-size: 11.5px; }
+  .res-item .rhttp { margin-left: auto; color: var(--muted); font-family: Consolas, monospace; font-size: 12px; }
+  .res-item.ok .rhttp { color: var(--ok); }
+  .res-item.bad .rhttp { color: var(--bad); }
+  .rdetail { padding: 0 12px 12px 12px; }
+  .rreq { font-family: Consolas, monospace; font-size: 12px; color: #8fa6d9; white-space: pre-wrap; word-break: break-all; margin: 2px 0 6px; }
+  .rdetail pre { margin: 0; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.06); border-radius: 10px; padding: 10px; font-size: 12px; line-height: 1.55; color: #cfe0ff; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; }
+
+  /* ===== Swagger 容器 ===== */
+  .swagger-panel { padding: 8px 12px 18px; }
+  #swagger-ui .topbar { display: none; }
+
+  /* ===== Swagger UI 深色美化 ===== */
+  .swagger-ui { color: var(--text); font-family: inherit; background: transparent; }
+  .swagger-ui .wrapper { padding: 0; max-width: none; }
+  .swagger-ui .info { display: none; }
+  .swagger-ui .scheme-container {
+    background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 14px; box-shadow: none; margin: 0 0 14px;
+  }
+  .swagger-ui .scheme-container .schemes { flex-wrap: wrap; gap: 10px; align-items: center; }
+  .swagger-ui .scheme-container select {
+    background: #0a0f1e; color: var(--text); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px; padding: 6px 10px; box-shadow: none;
+  }
+  .swagger-ui .scheme-container .auth-wrapper { margin: 0; }
+  .swagger-ui .btn.authorize {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.22); color: #e7eaf6;
+    border-radius: 10px; padding: 8px 14px; font-weight: 600; box-shadow: none;
+  }
+  .swagger-ui .btn.authorize svg { fill: #b9c6ea; }
+  .swagger-ui .btn.authorize.unlocked { background: rgba(88,224,143,.12); border-color: rgba(88,224,143,.4); color: var(--ok); }
+  .swagger-ui .btn.authorize.unlocked svg { fill: var(--ok); }
+
+  .swagger-ui .opblock-tag-section { margin-bottom: 6px; }
+  .swagger-ui .opblock-tag {
+    color: #dfe6fb; font-size: 16px; font-weight: 700; border-bottom: 1px solid var(--line);
+    padding: 10px 6px; margin: 0; background: transparent;
+  }
+  .swagger-ui .opblock-tag:hover { background: rgba(255,255,255,.03); }
+  .swagger-ui .opblock-tag svg { fill: #aeb9da; }
+  .swagger-ui .opblock-tag small { color: var(--muted); font-weight: 400; }
+
+  .swagger-ui .opblock {
+    margin: 0 0 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,.10);
+    background: rgba(255,255,255,.028); box-shadow: none; overflow: hidden;
+  }
+  .swagger-ui .opblock.opblock-get { border-color: rgba(56,189,248,.38); background: rgba(56,189,248,.06); }
+  .swagger-ui .opblock.opblock-post { border-color: rgba(88,224,143,.38); background: rgba(88,224,143,.06); }
+  .swagger-ui .opblock.opblock-put { border-color: rgba(255,193,94,.38); background: rgba(255,193,94,.06); }
+  .swagger-ui .opblock.opblock-delete { border-color: rgba(255,138,138,.38); background: rgba(255,138,138,.06); }
+  .swagger-ui .opblock.opblock-patch { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.04); }
+  .swagger-ui .opblock .opblock-summary { border-bottom: 0; padding: 8px 12px; align-items: center; }
+  .swagger-ui .opblock .opblock-summary-method {
+    border-radius: 8px; font-size: 11.5px; font-weight: 700; min-width: 70px; padding: 5px 8px; text-shadow: none;
+  }
+  .swagger-ui .opblock-summary-path { color: #d6e0f8; font-family: Consolas, monospace; font-size: 13px; }
+  .swagger-ui .opblock-summary-path__deprecated { color: #ffb3b3; text-decoration: line-through; }
+  .swagger-ui .opblock-summary-description { color: var(--muted); font-size: 12.5px; }
+  .swagger-ui .opblock-summary-control { color: #aeb9da; outline: none; }
+  .swagger-ui .opblock-summary-control svg { fill: #aeb9da; }
+  .swagger-ui .opblock-summary-control:focus { outline: none; }
+  .swagger-ui .opblock-body { background: transparent; }
+  .swagger-ui .opblock .opblock-section-header {
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); border-radius: 10px;
+    box-shadow: none; padding: 8px 12px; min-height: auto;
+  }
+  .swagger-ui .opblock .opblock-section-header h4 { color: #cbd5f2; font-size: 13px; }
+  .swagger-ui .opblock .opblock-section-header label { color: #cbd5f2; }
+  .swagger-ui .opblock-body pre.microlight,
+  .swagger-ui .highlight-code,
+  .swagger-ui .microlight {
+    background: #050814 !important; border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px; color: #cfe0ff !important;
+  }
+  .swagger-ui .opblock-body pre { background: #050814; color: #cfe0ff; }
+  .swagger-ui .parameters-container { background: transparent; }
+  .swagger-ui table thead tr td, .swagger-ui table thead tr th {
+    border-bottom: 1px solid rgba(255,255,255,.12); color: var(--muted); font-size: 12px;
+  }
+  .swagger-ui table tbody tr td { color: #c9d5f0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .swagger-ui .parameter__name { color: #d7e0f8; }
+  .swagger-ui .parameter__name.required:after { color: var(--bad); }
+  .swagger-ui .parameter__type { color: #94a8d8; }
+  .swagger-ui .parameter__in { color: #7f8db5; }
+  .swagger-ui input[type=text], .swagger-ui input[type=password], .swagger-ui input[type=email],
+  .swagger-ui input[type=search], .swagger-ui textarea, .swagger-ui select {
+    background: #0a0f1e; color: var(--text); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 9px; box-shadow: none;
+  }
+  .swagger-ui textarea { font-family: Consolas, monospace; font-size: 12.5px; }
+  .swagger-ui .btn {
+    border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07);
+    color: #e7eaf6; box-shadow: none;
+  }
+  .swagger-ui .btn:hover { background: rgba(255,255,255,.14); }
+  .swagger-ui .btn.execute { background: linear-gradient(135deg,#7c5cff,#4f7cff); border-color: transparent; color: #fff; font-weight: 600; }
+  .swagger-ui .btn.execute:hover { filter: brightness(1.08); }
+  .swagger-ui .btn.cancel { background: rgba(255,138,138,.1); border-color: rgba(255,138,138,.35); color: #ffb3b3; }
+  .swagger-ui .tab li button.tablinks { color: #aeb9da; }
+  .swagger-ui .tab li button.tablinks.active { color: #fff; }
+  .swagger-ui .tab { box-shadow: none; }
+  .swagger-ui .responses-inner { padding: 12px; }
+  .swagger-ui .response-col_status { color: #d7e0f8; }
+  .swagger-ui .response-col_description__inner p { color: #c9d5f0; }
+  .swagger-ui .response-col_links { color: var(--muted); }
+  .swagger-ui .model-container { background: rgba(5,8,20,.5); border: 1px solid var(--line); border-radius: 10px; }
+  .swagger-ui .model-box { background: transparent; }
+  .swagger-ui .model { color: #cfd9f4; }
+  .swagger-ui .model-title { color: #d7e0f8; }
+  .swagger-ui .model-toggle { color: #aeb9da; }
+  .swagger-ui .models { background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 12px; }
+  .swagger-ui .dialog-ux .backdrop-ux { background: rgba(3,6,14,.7); }
+  .swagger-ui .dialog-ux .modal-ux {
+    background: #0d1326; border: 1px solid rgba(255,255,255,.14); border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .swagger-ui .dialog-ux .modal-ux-header { border-bottom: 1px solid var(--line); }
+  .swagger-ui .dialog-ux .modal-ux-header h3 { color: #e7eaf6; }
+  .swagger-ui .dialog-ux .modal-ux-content p { color: #aeb9da; }
+  .swagger-ui .dialog-ux .modal-ux-content label { color: #aeb9da; }
+  .swagger-ui .dialog-ux .modal-ux-content .auth-container { border-bottom: 1px solid var(--line); }
+  .swagger-ui .errors-wrapper { background: rgba(255,138,138,.08); border: 1px solid rgba(255,138,138,.3); border-radius: 10px; color: #ffb3b3; }
+  .swagger-ui .errors-wrapper .errors h4 { color: #ffb3b3; }
+  .swagger-ui .opblock-description-wrapper p, .swagger-ui .opblock-external-docs-wrapper p,
+  .swagger-ui .opblock-title_normal p { color: #aeb9da; font-size: 12.5px; }
+  .swagger-ui .filter .operation-filter-input {
+    background: #0a0f1e; color: var(--text); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px; box-shadow: none;
+  }
+  .swagger-ui .download-contents { background: rgba(255,255,255,.1); border-radius: 8px; color: #e7eaf6; }
+  .swagger-ui .copy-to-clipboard { background: rgba(255,255,255,.1); border-radius: 8px; }
+  .swagger-ui .prop-type { color: #9ec5ff; }
+  .swagger-ui .prop-enum { color: var(--warn); }
+  .swagger-ui .property.primitive { color: #b8c7ea; }
+  .swagger-ui .expand-operation svg { fill: #aeb9da; }
+  .swagger-ui .loading-container .loading:after { color: #cfd9f4; }
+
+  .foot { color: var(--muted); font-size: 12px; line-height: 1.8; margin-top: 10px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%);
+    background: #1b2440; border: 1px solid rgba(255,255,255,.16); color: #eef2ff;
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; opacity: 0; pointer-events: none;
+    transition: opacity .25s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+  @media (max-width: 760px) {
+    .res-item summary { flex-direction: column; align-items: flex-start; }
+    .res-item .rhttp { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><span class="mark">L.</span>实验室设备借用与维修系统 <small>后端接口台</small></div>
+    <nav class="navlinks">
+      <a href="/">前端系统</a>
+      <a href="/backend-console.html" class="on">后端接口台</a>
+      <a href="/demo-console.html">演示台（详细版）</a>
+      <a href="http://localhost:8080/swagger-ui/index.html" target="_blank">原生 Swagger</a>
+      <a href="/coverage.png" target="_blank">覆盖率</a>
+    </nav>
+  </div>
+
+  <div class="hero">
+    <h1>接口文档 <span>·</span> 后端演示台</h1>
+    <p>
+      下面是全部后端接口（可直接点开试用）；上面的“快速登录”会把 token 自动填入 Swagger 的 Authorize，不用手抄；
+      “验证当前账号”只跑当前角色的接口权限（切换账号就只验证那个账号，结果也只显示当前账号）；展开“更多验证”还能跑 22 步完整流程（认证 5、改权限 9、角色对照 6、边界 2）。
+    </p>
+  </div>
+
+  <section class="panel">
+    <h2>演示助手</h2>
+    <p class="desc">先点“快速登录”选账号（token 自动进 Swagger）；再点“验证当前账号”，只跑这个账号能/不能做的接口（结果也只显示当前账号）。要看认证流程、改权限即时生效等跨角色演示，再展开下面的“更多验证”。</p>
+    <div class="btnrow">
+      <span class="label">快速登录并填入 Swagger：</span>
+      <button data-quick="student">学生 A</button>
+      <button data-quick="labadmin">实验室管理员</button>
+      <button data-quick="repairer">维修员</button>
+      <button data-quick="admin">超级管理员</button>
+      <span class="chip" id="login-state">当前未登录</span>
+    </div>
+    <div class="btnrow">
+      <span class="label">验证当前账号：</span>
+      <button class="primary" id="btnRoleCheck" disabled>▶ 先在上面选账号</button>
+      <span class="label">只测当前账号的权限边界，不混其他角色</span>
+    </div>
+    <details class="more-box">
+      <summary>更多验证（跨角色，可选）：认证流程 / 改权限即时生效 / 角色对照 / 边界 / 全部 22 步</summary>
+      <div class="btnrow">
+        <button class="primary" data-run="auth">▶ 认证流程 5 步</button>
+        <button class="primary" data-run="authz">▶ 改权限即时生效 9 步</button>
+        <button class="primary" data-run="roles">▶ 角色对照 6 步</button>
+        <button class="primary" data-run="edge">▶ 边界 2 步</button>
+        <button class="primary" data-run="all">▶ 全部 22 步</button>
+        <button class="ghost" data-restore>恢复学生 borrow:create</button>
+      </div>
+    </details>
+    <details id="resultsBox" class="results-box" hidden>
+      <summary>
+        <span>验证结果</span>
+        <span id="resSummary" class="res-mini"></span>
+        <span class="fold-hint">点击收起 / 展开</span>
+      </summary>
+      <div id="results"></div>
+    </details>
+  </section>
+
+  <section class="panel swagger-panel">
+    <div id="swagger-ui"></div>
+  </section>
+
+  <p class="foot">
+    本页加载了 Swagger UI 官方脚本（本地 `/swagger-ui/` 目录）并套了深色样式，接口文档数据来自 `http://localhost:8080/v3/api-docs`（SpringDoc 生成）。
+    页面里的“演示助手”只用于答辩演示，不属于系统业务功能。
+  </p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/swagger-ui/swagger-ui-bundle.js"></script>
+<script>
+  const state = { demoUser: '', demoToken: '', studentToken: '', adminToken: '', labToken: '', repairerToken: '' };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let swaggerUi = null;
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 1700);
+  }
+
+  async function api(method, path, body, token) {
+    const headers = {};
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const req = { method, path, body };
+    try {
+      const res = await fetch(path, {
+        method, headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const text = await res.text();
+      let json = null;
+      try { json = text ? JSON.parse(text) : null; } catch (e) { /* 非 JSON */ }
+      return { status: res.status, json, text, req };
+    } catch (e) {
+      return { status: 0, json: null, text: '请求失败：' + e.message, req };
+    }
+  }
+
+  async function ensureAdmin() {
+    if (state.adminToken) return;
+    const r = await api('POST', '/api/auth/login', { username: 'admin', password: 'Admin@123' });
+    if (r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token) {
+      state.adminToken = r.json.data.token;
+      return;
+    }
+    throw new Error('管理员登录失败');
+  }
+
+  async function setStudentBorrowCreate(include) {
+    await ensureAdmin();
+    const perms = await api('GET', '/api/permissions', undefined, state.adminToken);
+    if (perms.status !== 200 || !perms.json || perms.json.code !== 0) throw new Error('读取权限列表失败');
+    const bc = perms.json.data.find((p) => p.permCode === 'borrow:create');
+    const roles = await api('GET', '/api/roles', undefined, state.adminToken);
+    if (roles.status !== 200 || !roles.json || roles.json.code !== 0) throw new Error('读取角色列表失败');
+    const role = roles.json.data.find((r) => r.roleCode === 'STUDENT');
+    if (!bc || !role) throw new Error('找不到 STUDENT 角色或 borrow:create 权限');
+    let ids = role.permissionIds.slice();
+    if (include && !ids.includes(bc.id)) ids.push(bc.id);
+    if (!include) ids = ids.filter((i) => i !== bc.id);
+    const r = await api('PUT', `/api/roles/${role.id}/permissions`, { ids }, state.adminToken);
+    r.req.note = `${include ? '加回' : '去掉'} borrow:create（id=${bc.id}），提交 ${ids.length} 个权限 id`;
+    return r;
+  }
+
+  const ok = (r) => r.status >= 200 && r.status < 300 && (!r.json || r.json.code === 0);
+  const check401 = (r) => r.status === 401 && r.json && r.json.code === 1401;
+  const check403 = (r) => r.status === 403 && r.json && r.json.code === 1403;
+
+  const sections = [
+    {
+      id: 'auth', title: '一、认证：注册 → 登录 → 退出 → 旧 token 失效',
+      steps: [
+        { id: 'A1', title: '注册新用户', method: 'POST', path: '/api/auth/register', check: ok,
+          run: async () => {
+            const u = 'demo' + String(Date.now()).slice(-5);
+            state.demoUser = u;
+            return api('POST', '/api/auth/register', { username: u, password: 'Demo@123', realName: '演示用户' });
+          } },
+        { id: 'A2', title: '登录拿 JWT', method: 'POST', path: '/api/auth/login',
+          check: (r) => r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token,
+          run: async () => {
+            if (!state.demoUser) throw new Error('请先执行 A1');
+            const r = await api('POST', '/api/auth/login', { username: state.demoUser, password: 'Demo@123' });
+            if (r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token) state.demoToken = r.json.data.token;
+            return r;
+          } },
+        { id: 'A3', title: '带 token 查 /me', method: 'GET', path: '/api/auth/me',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.username === state.demoUser,
+          run: async () => { if (!state.demoToken) throw new Error('请先执行 A2'); return api('GET', '/api/auth/me', undefined, state.demoToken); } },
+        { id: 'A4', title: '退出登录', method: 'POST', path: '/api/auth/logout', check: ok,
+          run: async () => { if (!state.demoToken) throw new Error('请先执行 A2'); return api('POST', '/api/auth/logout', undefined, state.demoToken); } },
+        { id: 'A5', title: '旧 token 再查 /me（应 401）', method: 'GET', path: '/api/auth/me', check: check401,
+          run: async () => { if (!state.demoToken) throw new Error('请先执行 A2'); return api('GET', '/api/auth/me', undefined, state.demoToken); } },
+      ],
+    },
+    {
+      id: 'authz', title: '二、权限：学生 403、越权 403、改权限即时生效',
+      steps: [
+        { id: 'B0', title: '管理员登录', method: 'POST', path: '/api/auth/login',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'admin', password: 'Admin@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) state.adminToken = r.json.data.token;
+            return r;
+          } },
+        { id: 'B1', title: '管理员查用户列表（对照，应 200）', method: 'GET', path: '/api/users?page=1&size=5', check: ok,
+          run: async () => { if (!state.adminToken) throw new Error('请先执行 B0'); return api('GET', '/api/users?page=1&size=5', undefined, state.adminToken); } },
+        { id: 'B2', title: '学生登录', method: 'POST', path: '/api/auth/login',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'student', password: 'Stu@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) state.studentToken = r.json.data.token;
+            return r;
+          } },
+        { id: 'B3', title: '学生查用户（应 403）', method: 'GET', path: '/api/users?page=1&size=5', check: check403,
+          run: async () => { if (!state.studentToken) throw new Error('请先执行 B2'); return api('GET', '/api/users?page=1&size=5', undefined, state.studentToken); } },
+        { id: 'B4', title: '学生撤销 2 号单（应 403）', method: 'PUT', path: '/api/borrows/2/cancel', check: check403,
+          run: async () => { if (!state.studentToken) throw new Error('请先执行 B2'); return api('PUT', '/api/borrows/2/cancel', undefined, state.studentToken); } },
+        { id: 'B5', title: '管理员撤掉学生 borrow:create', method: 'PUT', path: '/api/roles/{id}/permissions', check: ok,
+          run: async () => setStudentBorrowCreate(false) },
+        { id: 'B6', title: '学生同一个 token 再提交借用（应 403）', method: 'POST', path: '/api/borrows', check: check403,
+          run: async () => { if (!state.studentToken) throw new Error('请先执行 B2'); return api('POST', '/api/borrows', { deviceId: 4, purpose: '权限演示', borrowDays: 7 }, state.studentToken); } },
+        { id: 'B7', title: '管理员加回 borrow:create', method: 'PUT', path: '/api/roles/{id}/permissions', check: ok,
+          run: async () => setStudentBorrowCreate(true) },
+        { id: 'B8', title: '学生 /me 权限恢复', method: 'GET', path: '/api/auth/me',
+          check: (r) => r.status === 200 && r.json && r.json.data && Array.isArray(r.json.data.permissions) && r.json.data.permissions.includes('borrow:create'),
+          run: async () => { if (!state.studentToken) throw new Error('请先执行 B2'); return api('GET', '/api/auth/me', undefined, state.studentToken); } },
+      ],
+    },
+    {
+      id: 'roles', title: '三、角色对照：四个角色的接口权限（管理员 / 实验员 / 维修员 / 学生）',
+      steps: [
+        { id: 'D1', title: '登录实验室管理员（labadmin）', method: 'POST', path: '/api/auth/login',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'labadmin', password: 'Lab@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) state.labToken = r.json.data.token;
+            return r;
+          } },
+        { id: 'D2', title: '实验室管理员查用户（应 403，无 user:list）', method: 'GET', path: '/api/users?page=1&size=2', check: check403,
+          run: async () => { if (!state.labToken) throw new Error('请先执行 D1'); return api('GET', '/api/users?page=1&size=2', undefined, state.labToken); } },
+        { id: 'D3', title: '实验室管理员查借用单（应 200，有 borrow:list）', method: 'GET', path: '/api/borrows?page=1&size=2', check: ok,
+          run: async () => { if (!state.labToken) throw new Error('请先执行 D1'); return api('GET', '/api/borrows?page=1&size=2', undefined, state.labToken); } },
+        { id: 'D4', title: '登录维修员（repairer）', method: 'POST', path: '/api/auth/login',
+          check: (r) => r.status === 200 && r.json && r.json.data && r.json.data.token,
+          run: async () => {
+            const r = await api('POST', '/api/auth/login', { username: 'repairer', password: 'Rep@123' });
+            if (r.status === 200 && r.json && r.json.data && r.json.data.token) state.repairerToken = r.json.data.token;
+            return r;
+          } },
+        { id: 'D5', title: '维修员查借用单（应 403，无 borrow:list）', method: 'GET', path: '/api/borrows?page=1&size=2', check: check403,
+          run: async () => { if (!state.repairerToken) throw new Error('请先执行 D4'); return api('GET', '/api/borrows?page=1&size=2', undefined, state.repairerToken); } },
+        { id: 'D6', title: '维修员查维修工单（应 200，有 repair:list）', method: 'GET', path: '/api/repairs?page=1&size=2', check: ok,
+          run: async () => { if (!state.repairerToken) throw new Error('请先执行 D4'); return api('GET', '/api/repairs?page=1&size=2', undefined, state.repairerToken); } },
+      ],
+    },
+    {
+      id: 'edge', title: '四、边界：没登录 401、非法状态 400',
+      steps: [
+        { id: 'C1', title: '不带 token 调 /users（应 401）', method: 'GET', path: '/api/users', check: check401,
+          run: async () => api('GET', '/api/users') },
+        { id: 'C2', title: '管理员审批已借出的 1 号单（应 400）', method: 'PUT', path: '/api/borrows/1/approve',
+          check: (r) => r.status === 400 && r.json && r.json.code === 1002 && String(r.json.message || '').includes('当前状态'),
+          run: async () => { await ensureAdmin(); return api('PUT', '/api/borrows/1/approve', undefined, state.adminToken); } },
+      ],
+    },
+  ];
+
+  let activeRun = null;
+
+  const roleDefs = {
+    student: {
+      label: '学生 A', username: 'student', pass: 'Stu@123', tokenField: 'studentToken',
+      checks: [
+        ['GET', '/api/auth/me', 200, '查当前用户 /me（应 200）'],
+        ['GET', '/api/users?page=1&size=2', 403, '查用户管理（应 403，无 user:list）'],
+        ['PUT', '/api/borrows/2/cancel', 403, '撤销别人的 2 号单（应 403，越权）'],
+        ['GET', '/api/logs?page=1&size=2', 403, '查操作日志（应 403，无 log:list）'],
+        ['GET', '/api/devices?page=1&size=2', 200, '查设备台账（应 200，有 device:list）'],
+      ],
+    },
+    labadmin: {
+      label: '实验室管理员', username: 'labadmin', pass: 'Lab@123', tokenField: 'labToken',
+      checks: [
+        ['GET', '/api/auth/me', 200, '查当前用户 /me（应 200）'],
+        ['GET', '/api/users?page=1&size=2', 403, '查用户管理（应 403，无 user:list）'],
+        ['GET', '/api/borrows?page=1&size=2', 200, '查全部借用单（应 200，有 borrow:list）'],
+        ['GET', '/api/repairs?page=1&size=2', 200, '查维修工单（应 200，有 repair:list）'],
+        ['GET', '/api/logs?page=1&size=2', 200, '查操作日志（应 200，有 log:list）'],
+      ],
+    },
+    repairer: {
+      label: '维修员', username: 'repairer', pass: 'Rep@123', tokenField: 'repairerToken',
+      checks: [
+        ['GET', '/api/auth/me', 200, '查当前用户 /me（应 200）'],
+        ['GET', '/api/users?page=1&size=2', 403, '查用户管理（应 403，无 user:list）'],
+        ['GET', '/api/borrows?page=1&size=2', 403, '查全部借用单（应 403，无 borrow:list）'],
+        ['GET', '/api/repairs?page=1&size=2', 200, '查维修工单（应 200，有 repair:list）'],
+        ['GET', '/api/devices?page=1&size=2', 200, '查设备台账（应 200，有 device:list）'],
+      ],
+    },
+    admin: {
+      label: '超级管理员', username: 'admin', pass: 'Admin@123', tokenField: 'adminToken',
+      checks: [
+        ['GET', '/api/auth/me', 200, '查当前用户 /me（应 200）'],
+        ['GET', '/api/users?page=1&size=2', 200, '查用户管理（应 200，有 user:list）'],
+        ['GET', '/api/roles', 200, '查角色列表（应 200，有 role:list）'],
+        ['GET', '/api/permissions', 200, '查权限列表（应 200，有 permission:list）'],
+        ['GET', '/api/logs?page=1&size=2', 200, '查操作日志（应 200，有 log:list）'],
+      ],
+    },
+  };
+
+  function expectStatus(status) {
+    if (status === 403) return check403;
+    if (status === 401) return check401;
+    if (status === 200) return (r) => r.status === 200 && r.json && r.json.code === 0;
+    if (status === 400) return (r) => r.status === 400 && r.json && r.json.code === 1002;
+    return (r) => r.status === status;
+  }
+
+  async function executeStep(step) {
+    try {
+      const r = await step.run();
+      return { step, passed: !!step.check(r), r };
+    } catch (e) {
+      return { step, passed: false, error: e.message };
+    }
+  }
+
+  function renderRun() {
+    const host = $('#results');
+    const box = $('#resultsBox');
+    if (!activeRun || !activeRun.items.length) {
+      host.innerHTML = '';
+      box.hidden = true;
+      return;
+    }
+    const items = activeRun.items;
+    const passCount = items.filter((x) => x.passed).length;
+    let html = `<div class="res-group">
+      <div class="res-head"><b>${esc(activeRun.title)}</b>
+        <span class="res-sum ${passCount === items.length ? 'ok' : 'bad'}">${passCount}/${items.length} 通过</span></div>`;
+    for (const item of items) {
+      const st = item.r ? 'HTTP ' + item.r.status : '未发出';
+      let reqText = '';
+      let pretty = '';
+      if (item.r) {
+        reqText = `${item.r.req.method} ${item.r.req.path}`
+          + (item.r.req.body !== undefined ? `\n请求体：${JSON.stringify(item.r.req.body)}` : '')
+          + (item.r.req.note ? `\n说明：${item.r.req.note}` : '');
+        pretty = item.r.text;
+        try { pretty = JSON.stringify(item.r.json, null, 2); } catch (e) { /* 保持原文 */ }
+      } else {
+        reqText = '没有发出请求';
+        pretty = item.error || '';
+      }
+      html += `<details class="res-item ${item.passed ? 'ok' : 'bad'}">
+        <summary>
+          <span class="badge">${item.passed ? '✓' : '✗'}</span>
+          <span class="rid">${esc(item.step.id)}</span>
+          <span class="rtitle">${esc(item.step.title)}</span>
+          <code>${esc(item.step.method)} ${esc(item.step.path)}</code>
+          <span class="rhttp">${st}</span>
+        </summary>
+        <div class="rdetail"><div class="rreq">${esc(reqText)}</div><pre>${esc(pretty || '（返回为空）')}</pre></div>
+      </details>`;
+    }
+    html += '</div>';
+    host.innerHTML = html;
+    box.hidden = false;
+    box.open = true;
+    $('#resSummary').textContent = `${activeRun.short} ${passCount}/${items.length} 通过`;
+  }
+
+  async function runSection(id) {
+    const ids = id === 'all' ? ['auth', 'authz', 'roles', 'edge'] : [id];
+    const items = [];
+    for (const sid of ids) {
+      const sec = sections.find((s) => s.id === sid);
+      for (const step of sec.steps) {
+        items.push(await executeStep(step));
+        await sleep(160);
+      }
+    }
+    const titles = {
+      auth: '认证流程 5 步（注册 → 登录 → 退出 → 旧 token 401）',
+      authz: '改权限即时生效 9 步（管理员 + 学生）',
+      roles: '角色对照 6 步（实验室管理员 + 维修员）',
+      edge: '边界 2 步（无 token 401 / 非法状态 400）',
+    };
+    const shorts = { auth: '认证流程', authz: '改权限即时生效', roles: '角色对照', edge: '边界' };
+    activeRun = {
+      title: id === 'all' ? '全部 22 步（跨角色）' : (titles[id] || sections.find((s) => s.id === id).title),
+      short: id === 'all' ? '全部 22 步' : (shorts[id] || id),
+      items,
+    };
+    renderRun();
+    const allOk = items.every((x) => x.passed);
+    if (!allOk) toast('本次验证有未通过的步骤');
+    return allOk;
+  }
+
+  async function quickLogin(key) {
+    const def = roleDefs[key];
+    const r = await api('POST', '/api/auth/login', { username: def.username, password: def.pass });
+    if (r.status === 200 && r.json && r.json.code === 0 && r.json.data && r.json.data.token) {
+      const token = r.json.data.token;
+      state[def.tokenField] = token;
+      state.currentRole = key;
+      try { if (swaggerUi) swaggerUi.preauthorizeApiKey('bearerAuth', token); } catch (e) { /* ignore */ }
+      const chip = $('#login-state');
+      chip.textContent = `已登录：${def.username}（token 已填入 Swagger）`;
+      chip.className = 'chip on';
+      const btn = $('#btnRoleCheck');
+      btn.disabled = false;
+      btn.textContent = `▶ 验证${def.label}（5 步）`;
+      // 切换账号后，清掉上一个角色的验证结果
+      activeRun = null;
+      $('#results').innerHTML = '';
+      $('#resultsBox').hidden = true;
+      toast(`${def.username} 已登录，token 已填入 Swagger Authorize`);
+    } else {
+      toast('登录失败：' + (r.json ? r.json.message : '无响应'));
+    }
+  }
+
+  async function runRoleCheck() {
+    const key = state.currentRole;
+    if (!key) { toast('先点上面的快速登录选择账号'); return false; }
+    const def = roleDefs[key];
+    if (!state[def.tokenField]) { toast('请先点上面的快速登录'); return false; }
+    const steps = def.checks.map((c, i) => ({
+      id: 'R' + (i + 1),
+      title: c[3],
+      method: c[0],
+      path: c[1],
+      check: expectStatus(c[2]),
+      run: () => api(c[0], c[1], undefined, state[def.tokenField]),
+    }));
+    const items = [];
+    for (const step of steps) {
+      items.push(await executeStep(step));
+      await sleep(150);
+    }
+    activeRun = {
+      title: `当前账号：${def.label}（${def.username}）`,
+      short: def.label,
+      items,
+    };
+    renderRun();
+    const allOk = items.every((x) => x.passed);
+    if (!allOk) toast(`${def.label} 验证有未通过的步骤`);
+    return allOk;
+  }
+
+  document.addEventListener('click', async (ev) => {
+    const q = ev.target.closest('[data-quick]');
+    if (q) { q.disabled = true; await quickLogin(q.dataset.quick); q.disabled = false; return; }
+    const roleBtn = ev.target.closest('#btnRoleCheck');
+    if (roleBtn) {
+      roleBtn.disabled = true;
+      const label = roleBtn.textContent;
+      roleBtn.textContent = '执行中…';
+      await runRoleCheck();
+      roleBtn.textContent = label;
+      roleBtn.disabled = false;
+      return;
+    }
+    const run = ev.target.closest('[data-run]');
+    if (run) {
+      const all = document.querySelectorAll('[data-run], [data-restore]');
+      all.forEach((b) => (b.disabled = true));
+      const label = run.textContent;
+      run.textContent = '执行中…';
+      await runSection(run.dataset.run);
+      run.textContent = label;
+      all.forEach((b) => (b.disabled = false));
+      return;
+    }
+    const restore = ev.target.closest('[data-restore]');
+    if (restore) {
+      restore.disabled = true;
+      try {
+        await ensureAdmin();
+        const r = await setStudentBorrowCreate(true);
+        const done = r.status === 200 && r.json && r.json.code === 0;
+        toast(done ? '已恢复学生 borrow:create' : '恢复失败');
+      } catch (e) {
+        toast('恢复失败：' + e.message);
+      }
+      restore.disabled = false;
+    }
+  });
+
+  window.addEventListener('load', () => {
+    swaggerUi = SwaggerUIBundle({
+      url: 'http://localhost:8080/v3/api-docs',
+      dom_id: '#swagger-ui',
+      deepLinking: true,
+      persistAuthorization: false,
+      presets: [SwaggerUIBundle.presets.apis],
+      layout: 'BaseLayout',
+      docExpansion: 'list',
+      defaultModelsExpandDepth: -1,
+      displayRequestDuration: true,
+      tryItOutEnabled: true,
+      filter: true,
+    });
+  });
+</script>
+</body>
+</html>

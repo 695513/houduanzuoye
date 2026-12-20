@@ -119,6 +119,13 @@
 
     <!-- right: login card -->
     <section class="form-side">
+      <nav class="demo-switch" aria-label="演示切换">
+        <span class="ds-title">演示切换</span>
+        <a href="/backend-console.html">后端接口台</a>
+        <a href="/demo-console.html">演示台（详细版）</a>
+        <a href="http://localhost:8080/swagger-ui/index.html" target="_blank" rel="noopener">原生 Swagger</a>
+        <a href="/coverage.png" target="_blank" rel="noopener">覆盖率</a>
+      </nav>
       <div class="login-card" @mousemove="onCardMove" @mouseleave="onCardLeave">
         <div class="card-head">
           <span class="eyebrow">WELCOME BACK</span>
@@ -237,11 +244,14 @@ onBeforeUnmount(() => cancelAnimationFrame(pctRaf))
 let moveRaf = 0
 function onPageMove(e) {
   if (moveRaf) return
+  const el = e.currentTarget
+  const x = e.clientX
+  const y = e.clientY
   moveRaf = requestAnimationFrame(() => {
     moveRaf = 0
-    const el = e.currentTarget
-    el.style.setProperty('--mx', `${e.clientX}px`)
-    el.style.setProperty('--my', `${e.clientY}px`)
+    if (!el) return
+    el.style.setProperty('--mx', `${x}px`)
+    el.style.setProperty('--my', `${y}px`)
   })
 }
 
@@ -776,6 +786,37 @@ async function handleLogin() {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   animation: fadeUp 0.65s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.demo-switch {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.demo-switch .ds-title {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.38);
+}
+.demo-switch a {
+  font-size: 11.5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dbe4ff;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.demo-switch a:hover {
+  border-color: rgba(124, 92, 255, 0.7);
+  background: rgba(124, 92, 255, 0.18);
+  color: #fff;
 }
 .login-card {
   position: relative;
