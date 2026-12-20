@@ -84,6 +84,11 @@
 
 ### 4.1 部署结构
 
+![系统架构图](docs/screenshots/02-system-architecture.png)
+
+<details>
+<summary>Mermaid 源码（可编辑）</summary>
+
 ```mermaid
 flowchart LR
     B["浏览器"] --> V["Vue 3 + Element Plus<br/>Vite Dev Server :5173"]
@@ -95,6 +100,7 @@ flowchart LR
     M --> DB[("MySQL 8<br/>lab_db 10 张表")]
     S -.-> DOC["SpringDoc<br/>/swagger-ui.html"]
 ```
+</details>
 
 ### 4.2 后端包结构
 
@@ -112,6 +118,11 @@ com.lab
 ```
 
 ### 4.3 一次请求的完整链路（登录 → 携带 Token → 权限校验）
+
+![登录 → 携带 Token → 权限校验时序图](docs/screenshots/03-request-sequence.png)
+
+<details>
+<summary>Mermaid 源码（可编辑）</summary>
 
 ```mermaid
 sequenceDiagram
@@ -139,6 +150,7 @@ sequenceDiagram
     S->>D: 分页查询
     D-->>U: {code, message, data}
 ```
+</details>
 
 ## 5. RBAC 设计
 
@@ -161,6 +173,11 @@ sequenceDiagram
 
 10 张表：RBAC 5 张 + 业务 4 张 + 审计日志 1 张。ER 图与字段说明见 [`docs/数据模型.md`](docs/数据模型.md)；建表脚本 [`db/schema.sql`](db/schema.sql)，种子数据 [`db/data.sql`](db/data.sql)。
 
+![数据库 ER 图](docs/screenshots/04-er-diagram.png)
+
+<details>
+<summary>Mermaid 源码（可编辑）</summary>
+
 ```mermaid
 erDiagram
     SYS_USER ||--o{ SYS_USER_ROLE : "分配"
@@ -173,6 +190,7 @@ erDiagram
     DEVICE ||--o{ REPAIR_TICKET : "报修"
     SYS_USER ||--o{ REPAIR_TICKET : "上报/处理"
 ```
+</details>
 
 ## 7. 功能清单与界面
 
