@@ -1,9 +1,10 @@
-﻿# 本地环境自检：演示/启动前跑一遍，看哪一项没准备好
+# 本地环境自检：演示/启动前跑一遍，看哪一项没准备好
 # 由 05-check-env.cmd 调用
 
 $root = Split-Path -Parent $PSScriptRoot
 $ok = 0
 $bad = 0
+$resolver = Join-Path $PSScriptRoot 'resolve-env.ps1'
 
 function Line($status, $name, $hint) {
     if ($status) {
@@ -20,9 +21,10 @@ Write-Host ""
 Write-Host "==== 环境自检 ====" -ForegroundColor Cyan
 Write-Host ""
 
-# 1. JDK 21（脚本里写死的路径）
-$jdk = "C:\Program Files\Java\jdk-21\bin\java.exe"
-Line (Test-Path $jdk) "JDK 21 存在（$jdk）" "装 JDK 21，或改 scripts\02-start-backend.cmd 里的 JAVA_HOME"
+# 1. JDK 21（自动探测：C:\Program Files\Java\jdk-21、IDEA 自带 JBR、环境变量）
+$javaHome = & $resolver java
+$jdk = if ($javaHome) { Join-Path $javaHome 'bin\java.exe' } else { '' }
+Line ($jdk -and (Test-Path $jdk)) ("JDK 17+ 存在" + $(if ($jdk) { "（$jdk）" } else { '' })) "装 JDK 21，或设置环境变量 ZUOYE_JAVA_HOME / JAVA_HOME"
 
 if (Test-Path $jdk) {
     $ver = (& $jdk -version 2>&1 | Select-Object -First 1)
@@ -46,14 +48,16 @@ $nm = Join-Path $root "frontend\node_modules"
 Line (Test-Path $nm) "前端依赖已安装（node_modules）" "cd frontend; npm install"
 
 # 6. Node
-$nodeDir = "C:\Users\ljt69\AppData\Local\Programs\NodeJS\node-v22.23.4-win-x64\npm.cmd"
-Line (Test-Path $nodeDir) "Node/npm 存在" "装 Node 18+，或改 scripts\03-start-frontend.cmd 里的 NODE_DIR"
+$nodeDir = & $resolver node
+$npm = if ($nodeDir) { Join-Path $nodeDir 'npm.cmd' } else { '' }
+Line ($npm -and (Test-Path $npm)) ("Node/npm 存在" + $(if ($npm) { "（$npm）" } else { '' })) "装 Node 18+，或设置环境变量 NODE_DIR"
 
 # 7. 数据库连通性（有配置和 mysql 客户端才测）
 if ((Test-Path $cfg) -and $mysqlListen) {
     $pw = (Select-String -Path $cfg -Pattern '^\s*password:\s*(\S+)\s*$').Matches
-    $client = Join-Path $env:LOCALAPPDATA "Programs\MySQL\mysql-8.4.9-winx64\bin\mysql.exe"
-    if ($pw.Count -gt 0 -and (Test-Path $client)) {
+    $mysqlRoot = & $resolver mysql
+    $client = if ($mysqlRoot) { Join-Path $mysqlRoot 'bin\mysql.exe' } else { '' }
+    if ($pw.Count -gt 0 -and $client -and (Test-Path $client)) {
         $env:MYSQL_PWD = $pw[0].Groups[1].Value
         $out = & $client -u lab_app --host=127.0.0.1 --batch --skip-column-names -e "SELECT COUNT(*) FROM lab_db.sys_user;" 2>&1
         if ($LASTEXITCODE -eq 0) {

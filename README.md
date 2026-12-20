@@ -262,7 +262,7 @@ mvn package -DskipTests      # 首次会下载依赖
 java -jar target/lab-equipment-0.0.1-SNAPSHOT.jar
 ```
 
-也可以直接双击 `scripts\02-start-backend.cmd`（已内置 JDK 21 路径）。
+也可以直接双击 `scripts\02-start-backend.cmd`（会自动探测本机 JDK 21 / IDEA 自带 JBR，也可用环境变量 `JAVA_HOME` / `ZUOYE_JAVA_HOME` 指定）。
 
 启动成功后接口文档在 <http://localhost:8080/swagger-ui.html>。
 
@@ -274,12 +274,11 @@ npm install
 npm run dev
 ```
 
-前端地址 <http://localhost:5173>。一键脚本：`scripts\03-start-frontend.cmd`。
+前端地址 <http://localhost:5173>。一键脚本：`scripts\03-start-frontend.cmd`（自动探测 Node，也可用环境变量 `NODE_DIR` 指定）。
 
-> 注意：本机 MySQL 是手动启动的独立进程，重启电脑后先跑 `scripts\01-start-mysql.cmd`。
+> 注意：MySQL 是手动启动的独立进程，重启电脑后先跑 `scripts\01-start-mysql.cmd`（自动探测 MySQL 安装目录与数据目录，也可用 `ZUOYE_MYSQL_HOME` / `ZUOYE_MYSQL_DATADIR` 指定）。
 
-> ⚠️ 换电脑时：`scripts\01~03` 里的 JDK 21、Node、MySQL 安装目录都是**按开发机写死的绝对路径**，
-> 先改这三处再双击，否则会报"找不到 java / npm / MySQL"。
+> ⚠️ 换电脑时：`scripts\01~03` 会自动探测 JDK 17+、Node、MySQL 的常见安装位置；找不到时按提示设置上面提到的环境变量，或直接改脚本里对应的路径。
 > 只想跑起来看效果的话，也可以完全不用脚本：`mvn spring-boot:run` + `npm run dev`。
 
 ## 10. 演示账号

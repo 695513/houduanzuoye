@@ -3,8 +3,9 @@ REM ---------------------------------------------------------------
 REM  Start the local MySQL instance used by this project.
 REM  It is a standalone process (NOT a Windows service),
 REM  so run this first after every reboot.
-REM  The launcher lives in scripts\mysql\, mysql itself lives in
-REM  %LOCALAPPDATA%\Programs\MySQL\mysql-8.4.9-winx64
+REM  The launcher lives in scripts\mysql\, MySQL itself is auto-detected
+REM  (%LOCALAPPDATA%\Programs\MySQL\..., E:\mysql, Program Files, or
+REM  set ZUOYE_MYSQL_HOME / ZUOYE_MYSQL_DATADIR to override).
 REM ---------------------------------------------------------------
 
 set "HERE=%~dp0"

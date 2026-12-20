@@ -3,10 +3,13 @@ REM ---------------------------------------------------------------
 REM  Start the backend (Spring Boot, port 8080).
 REM  The jar must exist first: open backend\pom.xml in IDEA and
 REM  run Maven -> package (skip tests is fine for a demo).
-REM  The java on PATH is 1.8, so JDK 21 is set explicitly here.
+REM  JDK is auto-detected (C:\Program Files\Java\jdk-21, IDEA's
+REM  bundled JBR, or set JAVA_HOME manually / ZUOYE_JAVA_HOME).
 REM ---------------------------------------------------------------
 
-set "JAVA_HOME=C:\Program Files\Java\jdk-21"
+if not defined JAVA_HOME (
+    for /f "usebackq delims=" %%J in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0resolve-env.ps1" java`) do set "JAVA_HOME=%%J"
+)
 cd /d "%~dp0..\backend"
 
 if not exist "target\lab-equipment-0.0.1-SNAPSHOT.jar" (
@@ -17,7 +20,9 @@ if not exist "target\lab-equipment-0.0.1-SNAPSHOT.jar" (
 )
 
 if not exist "%JAVA_HOME%\bin\java.exe" (
-    echo [ERROR] JDK 21 not found at %JAVA_HOME%
+    echo [ERROR] JDK 17+ not found, JDK 21 is recommended.
+    echo         Install JDK 21, or set JAVA_HOME to a JDK folder, e.g.:
+    echo         set JAVA_HOME=D:\downloads\IJ\IntelliJ IDEA 2025.3.3\jbr
     pause
     exit /b 1
 )

@@ -6,7 +6,14 @@ REM  First run installs dependencies once (node_modules).
 REM  Note: use "npm run dev" for the demo, not "npm run build".
 REM ---------------------------------------------------------------
 
-set "NODE_DIR=C:\Users\ljt69\AppData\Local\Programs\NodeJS\node-v22.23.4-win-x64"
+if not defined NODE_DIR (
+    for /f "usebackq delims=" %%N in (`powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0resolve-env.ps1" node`) do set "NODE_DIR=%%N"
+)
+if not exist "%NODE_DIR%\npm.cmd" (
+    echo [ERROR] Node.js npm.cmd not found. Install Node 18+, or set NODE_DIR to the folder containing node.exe and npm.cmd
+    pause
+    exit /b 1
+)
 cd /d "%~dp0..\frontend"
 
 if not exist "package.json" (
@@ -42,4 +49,3 @@ echo Starting frontend, wait for "Local: http://localhost:5173/" ...
 echo The browser will open automatically when it is ready.
 call "%NODE_DIR%\npm.cmd" run dev
 pause
-
