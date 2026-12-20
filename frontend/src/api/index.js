@@ -45,6 +45,7 @@ export const systemApi = {
   users: params => http.get('/users', { params }),
   updateStatus: (id, status) => http.patch(`/users/${id}/status`, { status }),
   assignRoles: (id, ids) => http.put(`/users/${id}/roles`, { ids }),
+  repairers: () => http.get('/users/repairers'),
   roles: () => http.get('/roles'),
   permissions: () => http.get('/permissions'),
   assignPermissions: (id, ids) => http.put(`/roles/${id}/permissions`, { ids }),
