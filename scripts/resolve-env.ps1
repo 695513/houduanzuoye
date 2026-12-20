@@ -1,4 +1,4 @@
-# 自动探测本机工具路径（Java / Node / MySQL / MySQL 数据目录）
+﻿# 自动探测本机工具路径（Java / Node / MySQL / MySQL 数据目录）
 # 用法：powershell -NoProfile -ExecutionPolicy Bypass -File scripts\resolve-env.ps1 java
 # 输出：一行路径（找不到时无输出）。可用环境变量覆盖：
 #   ZUOYE_JAVA_HOME / JAVA_HOME、NODE_DIR / ZUOYE_NODE_DIR、
@@ -66,7 +66,8 @@ function Find-NodeDir {
     $wp = Get-Command npm.cmd -ErrorAction SilentlyContinue
     if ($wp) { $cands += (Split-Path -Parent $wp.Source) }
     foreach ($c in $cands) {
-        if ($c -and (Test-Path (Join-Path $c 'node.exe')) -and (Test-Path (Join-Path $c 'npm.cmd'))) { return $c }
+        # 用 .NET Exists 而不是 Test-Path/Join-Path：候选里可能有不存在的盘符（如 F:），Join-Path 会直接抛 DriveNotFound
+        if ($c -and [IO.File]::Exists("$c\node.exe") -and [IO.File]::Exists("$c\npm.cmd")) { return $c }
     }
     return $null
 }
@@ -86,7 +87,7 @@ function Find-MysqlRoot {
     $wc = Get-Command mysqld.exe -ErrorAction SilentlyContinue
     if ($wc) { $cands += (Split-Path -Parent (Split-Path -Parent $wc.Source)) }
     foreach ($c in $cands) {
-        if ($c -and (Test-Path (Join-Path $c 'bin\mysqld.exe')) -and (Test-Path (Join-Path $c 'bin\mysql.exe'))) { return $c }
+        if ($c -and [IO.File]::Exists("$c\bin\mysqld.exe") -and [IO.File]::Exists("$c\bin\mysql.exe")) { return $c }
     }
     return $null
 }
@@ -101,7 +102,7 @@ function Find-MysqlData {
     $cands += 'C:\ProgramData\MySQL\MySQL Server 9.0\Data'
     foreach ($c in $cands) {
         # 判定为数据目录：有 mysql 系统库 + auto.cnf（initialize 生成）
-        if ($c -and (Test-Path (Join-Path $c 'mysql')) -and (Test-Path (Join-Path $c 'auto.cnf'))) { return $c }
+        if ($c -and [IO.Directory]::Exists("$c\mysql") -and [IO.File]::Exists("$c\auto.cnf")) { return $c }
     }
     return $null
 }

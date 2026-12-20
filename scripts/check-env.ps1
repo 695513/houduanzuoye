@@ -1,4 +1,4 @@
-# 本地环境自检：演示/启动前跑一遍，看哪一项没准备好
+﻿# 本地环境自检：演示/启动前跑一遍，看哪一项没准备好
 # 由 05-check-env.cmd 调用
 
 $root = Split-Path -Parent $PSScriptRoot

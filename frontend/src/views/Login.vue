@@ -20,7 +20,7 @@
           <span class="mark">L<span>.</span></span>
           <span class="wordmark">LAB EQUIPMENT</span>
         </div>
-        <span class="badge"><i class="badge-dot" />后端期末项目 · 2025</span>
+        <span class="badge"><i class="badge-dot" />后端期末项目 · 2026</span>
       </div>
 
       <div class="hero-copy">

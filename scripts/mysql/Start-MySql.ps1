@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $resolve = Join-Path (Split-Path -Parent $PSScriptRoot) 'resolve-env.ps1'
 if (-not (Test-Path $resolve)) { throw ('resolve-env.ps1 not found: ' + $resolve) }
 

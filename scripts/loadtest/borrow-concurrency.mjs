@@ -162,7 +162,7 @@ async function main() {
   console.log(`\n=== 结果：${failures === 0 ? '全部通过 ✅' : `${failures} 项失败 ❌`} ===`);
   console.log(`压测临时数据：设备 id=${deviceId}、${idemDeviceId}；用户前缀 load_${RUN_ID}_、限流探测用户名 ${rateUser}`);
   console.log('清理 SQL（在 lab_db 执行）：');
-  console.log(`  DELETE FROM audit_log WHERE detail LIKE '%${RUN_ID}%' OR target_id IN (${deviceId},${idemDeviceId}) OR operator_id IN (SELECT id FROM sys_user WHERE username LIKE 'load_${RUN_ID}_%');`);
+  console.log(`  DELETE FROM operation_log WHERE detail LIKE '%${RUN_ID}%' OR target_id IN (${deviceId},${idemDeviceId}) OR username LIKE 'load_${RUN_ID}_%';`);
   console.log(`  DELETE FROM borrow_order WHERE device_id IN (${deviceId},${idemDeviceId});`);
   console.log(`  DELETE FROM device WHERE id IN (${deviceId},${idemDeviceId});`);
   console.log(`  DELETE FROM sys_user WHERE username LIKE 'load_${RUN_ID}_%';`);
